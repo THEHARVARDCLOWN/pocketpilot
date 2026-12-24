@@ -121,6 +121,12 @@ try {
   await size(1280, 800, 1);
   for (const theme of await run('return Object.keys(themes)')) { await run(show('home', theme)); save(`theme-${theme}.webp`, await image()); }
 
+  // Every savings jar in one row
+  await size(1400, 250, 1.5);
+  await run(`state.profile.saved = 1; app.innerHTML = '<div style="position:fixed;inset:0;z-index:9;display:flex;gap:16px;align-items:center;padding:14px 20px;background:#fffaf0">'
+    + Object.keys(jars).map((id, i) => '<div style="flex:1">' + savingsJar(id, [45, 60, 35, 70, 50, 80, 65][i]).replaceAll('jar-inside', 'jar-inside-' + id) + '</div>').join('') + '</div>'; ${settled}`);
+  save('jars.webp', await image()); await open('/');
+
   // Phone pages, with a plain frame added
   const phones = ['home', 'inbox', 'coach', 'recap', 'history'];
   await size(390, 844, 2);

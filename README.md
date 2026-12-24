@@ -61,6 +61,12 @@ PocketPilot suggests a category from the payment name. Every choice can be undon
 </tr>
 </table>
 
+## Watch your savings jar fill
+
+<img src="docs/screenshots/jars.webp" width="100%" alt="Seven savings jars holding coins: a brass kudam, a bharani jar, a blue pottery vase, a chaati, a Lakshmi coin pot, a copper kalash and a glass jar">
+
+Each theme has its own jar. Every time you open the app, coins drop in up to the share of your goal you have saved.
+
 ## Coaching and recaps
 
 | Weekly coaching | Monthly recap |

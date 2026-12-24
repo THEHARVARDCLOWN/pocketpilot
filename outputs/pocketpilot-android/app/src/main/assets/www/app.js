@@ -217,9 +217,139 @@ function balanceArt(theme) {
   return themes[theme].stickers
     ? `<img class="everyday-pattern editorial-dashboard" src="assets/${theme}/town/balance.svg" alt="">` : rosette(theme);
 }
-function goalArt(theme) {
-  if (theme === 'kerala') return '<img src="assets/kerala/art/pookalam.svg?v=3" alt="">';
-  return themes[theme].stickers ? `<img src="${sticker(theme,'goal')}" alt="">` : rosette(theme);
+// Savings jars. `shape` lists [y, half width] down a 200 x 220 drawing; coins are packed to fit it.
+const jarInk = '#3b1d17';
+const jars = {
+  tamil: {name:'Brass kudam', glass:'#fdeed0', metal:'#e0a02c', shape:[[46,32],[58,27],[70,33],[92,62],[125,79],[160,72],[188,50],[206,30]], rim:[[34,14,43],[50,8,32]],
+    back:'', decor:jar => jar.band(80,15,'#8f2436') + jar.dots(80,9,4.6,'#fff6e0') + jar.dots(80,9,1.8,'#f0b632') + jar.kolam(140,'#8f2436')},
+  kerala: {name:'Bharani jar', glass:'#fbf0d8', metal:'#74351e', shape:[[46,40],[58,45],[78,64],[115,71],[165,67],[194,55],[207,48]], rim:[[34,15,47]],
+    back:'', decor:jar => jar.band(66,24,'#74351e') + jar.band(86,8,'#e0b75f') + jar.band(190,20,'#74351e') + jar.band(173,5,'#e0b75f') + jar.dots(66,7,3.4,'#e0b75f')},
+  rajasthan: {name:'Blue pottery vase', glass:'#eaf3fb', metal:'#1c3873', shape:[[42,25],[56,19],[70,21],[90,46],[125,76],[160,76],[190,54],[206,36]], rim:[[31,13,34]],
+    back:'', decor:jar => jar.band(94,19,'#2456a6') + jar.flowers(94,5,'#ffffff','#f7b733') + jar.band(190,17,'#2456a6') + jar.dots(190,7,3,'#ffffff') + jar.dots(168,13,2.6,'#b52a5e')},
+  punjab: {name:'Chaati and churner', glass:'#fdf0c9', metal:'#c4622f', shape:[[52,55],[64,51],[84,67],[120,81],[155,76],[188,52],[206,36]], rim:[[40,15,61]],
+    back:'<path d="M126 2 104 96" stroke="#3b1d17" stroke-width="11"/><path d="M126 2 104 96" stroke="#b97a3d" stroke-width="6"/><path d="m113 24 17 5m-18 2 17 5" stroke="#c22a62" stroke-width="4"/>',
+    decor:jar => jar.band(82,19,'#c22a62') + jar.diamonds(82,8,8.4,'#f5c02f') + jar.diamonds(82,8,3.6,'#1d6b45') + jar.band(188,13,'#1d6b45') + jar.diamonds(188,6,5,'#f5c02f')},
+  bengal: {name:'Lakshmi coin pot', glass:'#fff8ea', metal:'#b8262a', shape:[[44,15],[52,34],[68,56],[95,72],[128,77],[165,70],[192,56],[207,50]], rim:[[20,12,7],[31,13,18]],
+    back:'', decor:jar => jar.band(63,8,'#b8262a') + '<rect x="78" y="70" width="44" height="8" rx="4" fill="#3b1d17"/>' + jar.petals(100,9,'#b8262a') + jar.band(190,17,'#b8262a') + jar.flowers(190,6,'#ffffff','#f3bf3f')},
+  maharashtra: {name:'Copper kalash', glass:'#fdeadb', metal:'#bf6331', shape:[[50,39],[62,31],[76,37],[98,64],[128,76],[160,67],[185,43],[197,29],[207,37]], rim:[[38,14,48]],
+    back:'<g fill="#4f8a3f" stroke="#3b1d17" stroke-width="3"><path d="M62 44Q36 34 34 8 58 14 74 42Z"/><path d="M138 44Q164 34 166 8 142 14 126 42Z"/><path d="M82 42Q72 22 84 2 100 20 100 42Z"/><path d="M118 42Q128 22 116 2 100 20 100 42Z"/></g>',
+    decor:jar => jar.band(94,25,'#8f3520') + jar.dancers(94,5,'#fff3e2') + jar.band(76,5,'#f3bf3f') + jar.band(190,9,'#40204f')},
+  neutral: {name:'Glass jar', glass:'#eef4f9', metal:'#7b93aa', plain:true, shape:[[48,49],[60,50],[72,61],[88,65],[188,65],[201,60],[207,51]], rim:[[30,20,53]], back:'', decor:() => '<path d="M50 40H150" stroke="#ffffff" stroke-width="2.5" opacity=".7"/>'}
+};
+// Half width of a jar at height y. Smooth between points, so the outline and the coins always agree.
+function jarSlopes(shape) {
+  return shape.map((point,i) => { const a = shape[Math.max(0,i-1)], b = shape[Math.min(shape.length-1,i+1)]; return (b[1]-a[1]) / (b[0]-a[0]); });
+}
+function jarWidth(shape, y) {
+  const slopes = jarSlopes(shape), i = Math.max(0, Math.min(shape.length-2, shape.findIndex(point => point[0] >= y) - 1));
+  const [y0,x0] = shape[i], [y1,x1] = shape[i+1], h = y1-y0, t = Math.max(0,Math.min(1,(y-y0)/h));
+  return (2*t**3-3*t**2+1)*x0 + (t**3-2*t**2+t)*h*slopes[i] + (3*t**2-2*t**3)*x1 + (t**3-t**2)*h*slopes[i+1];
+}
+function jarOutline(shape) {
+  const slopes = jarSlopes(shape), n = value => value.toFixed(1), last = shape.length-1;
+  let right = '', left = '';
+  for (let i = 0; i < last; i++) {
+    const [y0,x0] = shape[i], [y1,x1] = shape[i+1], h = (y1-y0)/3, a = x0+slopes[i]*h, b = x1-slopes[i+1]*h;
+    right += `C${n(100+a)} ${n(y0+h)} ${n(100+b)} ${n(y1-h)} ${n(100+x1)} ${y1}`;
+    left = `C${n(100-b)} ${n(y1-h)} ${n(100-a)} ${n(y0+h)} ${n(100-x0)} ${y0}` + left;
+  }
+  return `M${100-shape[0][1]} ${shape[0][0]}H${100+shape[0][1]}${right}H${100-shape[last][1]}${left}Z`;
+}
+// Coins: face, rim, edge and engraving colours, a mark and a size. `core` is the centre of a two-metal coin.
+const coinKinds = [
+  {id:'five', light:'#fff0a8', face:'#f2b92f', dark:'#c07d14', edge:'#8a5410', mark:'5', size:11.6},
+  {id:'ten', light:'#ffe79a', face:'#e5a72a', dark:'#b06f12', edge:'#80500f', mark:'10', size:12.8, core:['#ffffff','#cfd6dc','#8d99a4']},
+  {id:'one', light:'#ffffff', face:'#c9d1d8', dark:'#85919c', edge:'#5d6873', mark:'1', size:10.2},
+  {id:'rupee', light:'#fff3b5', face:'#f7c63f', dark:'#c98a18', edge:'#925a10', mark:'₹', size:12.4},
+  {id:'paisa', light:'#ffd0a6', face:'#cf7b42', dark:'#93461f', edge:'#6d3115', mark:'', size:10.8},
+  {id:'two', light:'#fbfdff', face:'#b9c4cd', dark:'#74818d', edge:'#525d68', mark:'2', size:11.4}
+];
+function coinDefs() {
+  const shade = (id,[light,face,dark]) => `<radialGradient id="${id}" cx=".34" cy=".26" r=".85"><stop offset="0" stop-color="${light}"/><stop offset=".45" stop-color="${face}"/><stop offset="1" stop-color="${dark}"/></radialGradient>`;
+  return coinKinds.map(({id,light,face,dark,edge,mark,core}) => {
+    const cut = core ? '#5d6873' : edge, engraving = mark
+      ? [['#ffffff',.55,.7],[cut,1,0]].map(([colour,opacity,shift]) => `<text y="${4.3+shift}" x="${shift}" text-anchor="middle" font-family="Georgia,'Nirmala UI',serif" font-weight="700" font-size="${mark.length > 1 ? 9.5 : 12.5}" fill="${colour}" opacity="${opacity}">${mark}</text>`).join('')
+      : [0,60,120].map(turn => `<ellipse rx="1.9" ry="5.4" transform="rotate(${turn})" fill="none" stroke="${cut}" stroke-width="1.1"/>`).join('');
+    return shade(`coin-face-${id}`,[light,face,dark]) + (core ? shade(`coin-core-${id}`,core) : '')
+      + `<linearGradient id="coin-edge-${id}"><stop offset="0" stop-color="${edge}"/><stop offset=".3" stop-color="${face}"/><stop offset=".5" stop-color="${dark}"/><stop offset="1" stop-color="${edge}"/></linearGradient>
+      <g id="coin-${id}"><circle r="12" fill="url(#coin-face-${id})" stroke="${edge}" stroke-width="1.1"/><circle r="9.4" fill="${core ? `url(#coin-core-${id})` : 'none'}" stroke="${dark}" stroke-width="1"/><path d="M-9.8-3.2A10.300 10.300 0 0 1 3.200-9.800" fill="none" stroke="#ffffff" stroke-width="1.500" stroke-linecap="round" opacity=".85"/>${engraving}</g>`;
+  }).join('');
+}
+function coin([x,y], i) {
+  // A fixed shuffle: the pile looks random but never changes between visits.
+  const random = salt => { const value = Math.sin((i+1)*12.9898 + salt*78.233) * 43758.5453; return value - Math.floor(value); };
+  const {id, size, edge} = coinKinds[[3,0,1,4,3,2,0,5,3,1,0][(i*4 + Math.floor(random(1)*3)) % 11]]; // mostly gold
+  const tilt = [1,.86,.7,.94,.56][Math.floor(random(2)*5)], thick = 2 + 3.6*Math.sqrt(1-tilt*tilt), n = value => value.toFixed(1);
+  const wall = `M${-size} 0V${n(thick)}A${size} ${n(size*tilt)} 0 0 0 ${size} ${n(thick)}V0Z`;
+  return `<g transform="translate(${n(x+random(3)*3-1.5)} ${n(y-thick/2)}) rotate(${n(random(4)*44-22)})">
+    <ellipse cx="1" cy="${n(thick+1.6)}" rx="${n(size+.8)}" ry="${n(size*tilt+.8)}" fill="#4a2508" opacity=".28"/>
+    <path d="${wall}" fill="url(#coin-edge-${id})" stroke="${edge}" stroke-width="1"/>
+    <use href="#coin-${id}" transform="scale(${n(size/12*100)/100} ${(size/12*tilt).toFixed(3)}) rotate(${n(random(5)*50-25)})"/></g>`;
+}
+// Coin places from the bottom up. Each row starts in the middle, so the pile heaps like real coins.
+function jarCoins(shape) {
+  const places = [], top = shape[0][0] + 26;
+  for (let y = 196, row = 0; y > top; y -= 11, row++) {
+    const room = jarWidth(shape,y) - 11, line = [];
+    for (let x = row % 2 ? 9.5 : 0; x <= room; x += 19) line.push(x, ...(x ? [-x] : []));
+    line.forEach((x,i) => places.push([100+x, y + (i*7+row*5)%4 - 1.5]));
+  }
+  return places;
+}
+function jarPainter(shape) {
+  // Bands bow downwards slightly, as they would around a round pot.
+  const along = (y,count,draw) => Array.from({length:count},(_,i) => { const t = (i+.5)/count*2-1; return draw(100+t*jarWidth(shape,y), y+7*(1-t*t)); }).join('');
+  const n = value => value.toFixed(1);
+  return {
+    band:(y,height,colour) => { const w = jarWidth(shape,y)+8; return `<path d="M${n(100-w)} ${y}Q100 ${y+14} ${n(100+w)} ${y}" fill="none" stroke="${colour}" stroke-width="${height}"/>`; },
+    dots:(y,count,size,colour) => along(y,count,(x,py) => `<circle cx="${n(x)}" cy="${n(py)}" r="${size}" fill="${colour}"/>`),
+    diamonds:(y,count,size,colour) => along(y,count,(x,py) => `<path d="M${n(x)} ${n(py-size)}l${size*.8} ${size}-${size*.8} ${size}-${size*.8}-${size}Z" fill="${colour}"/>`),
+    flowers:(y,count,petal,centre) => along(y,count,(x,py) => [0,72,144,216,288].map(turn => `<circle cx="${n(x+4*Math.sin(turn*Math.PI/180))}" cy="${n(py-4*Math.cos(turn*Math.PI/180))}" r="2.9" fill="${petal}"/>`).join('') + `<circle cx="${n(x)}" cy="${n(py)}" r="2.1" fill="${centre}"/>`),
+    petals:(y,count,colour) => along(y,count,(x,py) => `<path d="M${n(x)} ${n(py+8)}q-7-8 0-16 7 8 0 16Z" fill="${colour}"/>`),
+    dancers:(y,count,colour) => along(y,count,(x,py) => `<g transform="translate(${n(x)} ${n(py)})" fill="${colour}" stroke="${colour}" stroke-width="1.6" stroke-linecap="round"><circle cy="-8" r="2.4"/><path d="M-4.5-5h9L0 1-4.500 6.500h9L0 1Z" stroke="none"/><path d="m-4-5-4 5m12-5 4 5M-2 6l-2 4m6-4 2 4" fill="none"/></g>`),
+    kolam:(y,colour) => `<g transform="translate(100 ${y})" fill="none" stroke="#fff9ea" stroke-width="7" stroke-linejoin="round"><path id="jar-kolam" d="M0-24C14-24 14-10 0 0-14-10-14-24 0-24ZM0 24C-14 24-14 10 0 0 14 10 14 24 0 24ZM-24 0C-24-14-10-14 0 0-10 14-24 14-24 0ZM24 0C24 14 10 14 0 0 10-14 24-14 24 0Z"/><use href="#jar-kolam" stroke="${colour}" stroke-width="3"/></g>`
+  };
+}
+const goalPercent = () => { const {saved,target} = state.profile; return saved >= target ? 100 : Math.max(0,Math.floor(saved / Math.max(1,target) * 100)); };
+function savingsJar(theme, percent) {
+  const {name, glass, metal, plain, shape, rim, back, decor} = jars[theme], outline = jarOutline(shape), places = jarCoins(shape);
+  const count = percent >= 100 ? places.length : state.profile.saved > 0 ? Math.max(1,Math.min(places.length-1,Math.round(places.length*percent/100))) : 0;
+  const ink = plain ? '#22384f' : jarInk, mouth = shape[0][0]-14;
+  const step = Math.min(60, 1700/Math.max(1,count));
+  const coins = places.slice(0,count).map((place,i) => `<g class="coin" style="--drop:${(mouth-place[1]).toFixed(0)}px;--at:${Math.round(i*step)}ms">${coin(place,i)}</g>`).join('');
+  const lip = rim.map(([y,height,half]) => `<rect x="${100-half}" y="${y}" width="${half*2}" height="${height}" rx="${Math.min(7,height/2)}"/>`).join('');
+  const shine = [.3,.75].map(part => { const y = shape[0][0] + (207-shape[0][0])*part; return [100-jarWidth(shape,y)+13, y]; });
+  return `<svg class="savings-jar" viewBox="0 0 200 220" role="img" aria-label="${name}, ${percent}% full">
+    <defs><clipPath id="jar-inside"><path d="${outline}"/></clipPath>${coinDefs()}</defs>
+    ${plain ? '' : `<g fill="none" stroke="#fffdf6" stroke-width="11" stroke-linejoin="round"><path d="${outline}"/>${lip}</g>`}
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">${back}</g>
+    <path d="${outline}" fill="${glass}"/>
+    <g clip-path="url(#jar-inside)"><g class="jar-coins">${coins}</g>${decor(jarPainter(shape))}</g>
+    <path d="M${shine[0].map(v => v.toFixed(1)).join(' ')}Q${(shine[1][0]-7).toFixed(1)} ${((shine[0][1]+shine[1][1])/2).toFixed(1)} ${shine[1].map(v => v.toFixed(1)).join(' ')}" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round" opacity=".6"/>
+    <path d="${outline}" fill="none" stroke="${ink}" stroke-width="3.500" stroke-linejoin="round"/>
+    <g fill="${metal}" stroke="${ink}" stroke-width="3.500">${lip}</g>
+    ${percent >= 100 ? '<g class="jar-sparkles" fill="#f7c53b" stroke="#9c5f12" stroke-width="1.500"><path d="m24 58 4 10 10 4-10 4-4 10-4-10-10-4 10-4Z"/><path d="m176 40 5 12 12 5-12 5-5 12-5-12-12-5 12-5Z"/><path d="m182 168 3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/></g>' : ''}
+  </svg>`;
+}
+// The jar fills once each time the app opens, or is brought back to the front.
+const jarTime = 2500;
+let jarStart = null; // null: not filled yet since opening; otherwise when filling began
+const jarStage = () => jarStart === null ? 'jar-waiting' : Date.now() - jarStart < jarTime ? 'jar-filling' : '';
+const jarSkip = () => jarStart === null ? 0 : jarStart - Date.now();
+function bindJar() {
+  const panel = document.querySelector?.('.goal-panel.jar-waiting');
+  if (!panel) return;
+  const start = () => {
+    if (jarStart !== null || !panel.isConnected) return;
+    jarStart = Date.now();
+    panel.classList.replace('jar-waiting','jar-filling');
+  };
+  if (typeof IntersectionObserver === 'undefined' || matchMedia('(prefers-reduced-motion: reduce)').matches) { start(); return; }
+  // Wait until the jar is on screen, so the filling is not missed on small phones.
+  const watch = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) { watch.disconnect(); start(); }
+  }, {threshold:.6});
+  watch.observe(panel.querySelector('.savings-jar'));
 }
 function reportArt(name, className = 'report-art') {
   if (state.theme === 'kerala' && name === 'empty-ledger') return `<img class="${className}" src="assets/kerala/art/empty-ledger.svg" alt="" aria-hidden="true">`;
@@ -233,9 +363,9 @@ function coachMark(size) {
 function pageHeading(scene, title, description, actions = '') {
   const {titles, lang, look} = themes[state.theme];
   const art = look === 'folk' ? `assets/${state.theme}/town/scene-${scene}.svg` : `assets/${state.theme}/scenes/scene-${scene}.svg?v=3`;
-  return `<section class="page-heading ${titles ? 'scene-heading' : ''}">
+  return `<section class="page-heading page-${scene} ${titles ? 'scene-heading' : ''}">
     ${titles ? `<img class="scene-art" src="${art}" alt="" aria-hidden="true">` : ''}
-    <div class="scene-copy"><div class="scene-text">${titles ? `<span class="${look === 'folk' ? 'region-caption' : 'kerala-caption'}" lang="${lang}">${titles[scene]}</span>` : ''}<h1>${escapeText(title)}</h1><p>${escapeText(description)}</p></div>
+    <div class="scene-copy"><div class="scene-text">${titles ? `<span class="${look === 'folk' ? 'region-caption' : 'kerala-caption'}" lang="${lang}">${titles[scene]}</span>` : ''}<h1${title.length > 14 ? ' class="long-title"' : ''}>${escapeText(title)}</h1><p>${escapeText(description)}</p></div>
     ${actions ? `<div class="scene-actions">${actions}</div>` : ''}</div></section>`;
 }
 function regionLabel(word) {
@@ -388,13 +518,14 @@ function home() {
   const week = weekInfo();
   const budget = spent + available;
   const used = budget > 0 ? Math.round(spent/budget*100) : spent ? 100 : 0;
-  const progress = Math.min(100, state.profile.saved / Math.max(1,state.profile.target)*100);
+  const progress = Math.max(0,Math.min(100, state.profile.saved / Math.max(1,state.profile.target)*100));
+  const percent = goalPercent();
   const recent = newestExpenses().slice(0,4);
   return `${pageHeading('home', `Hi, ${state.profile.name}.`, 'Here’s your budget at a glance.',
     `<span class="date-chip">${icon('calendar',17)} ${dateLabel(week.start)} – ${dateLabel(week.end)}</span>`)}
     ${state.demo ? '<div class="demo-notice"><span>Sample data is active.</span><button data-action="setup">Set up my own budget →</button></div>' : ''}
     <div class="hero-grid"><section class="balance-panel"><div class="balance-art">${balanceArt(state.theme)}</div><div class="balance-content"><div class="panel-label">${icon('wallet',18)} Available to spend</div><div class="balance-amount">${money(available)}</div><p>${money(Math.round(Math.max(0,available)/week.remaining))} per day · ${week.remaining} days left</p><div class="budget-meter ${available < 0 ? 'over' : ''}"><span class="meter-track"><i style="width:${Math.min(100,used)}%"></i></span><small>${available < 0 ? `${money(-available)} over this week’s ${money(budget)}` : `${used}% of ${money(budget)} spent`}</small></div><button class="light-button" data-action="add-expense">${icon('plus',17)} Add expense</button></div></section>
-    <section class="goal-panel"><div class="panel-label">${icon('target',19)} Savings goal</div><h2>${escapeText(state.profile.aim)}</h2><div class="goal-art">${goalArt(state.theme)}</div><div class="progress-track"><i style="width:${progress}%"></i></div><div class="goal-numbers"><strong>${money(state.profile.saved)}</strong><span>of ${money(state.profile.target)}</span></div><button class="link-button" data-action="edit-goal">Edit goal ${icon('arrow',15)}</button></section></div>
+    <section class="goal-panel ${jarStage()}" style="--skip:${jarSkip()}ms"><div class="panel-label">${icon('target',19)} Savings goal</div><h2>${escapeText(state.profile.aim)}</h2><div class="goal-art">${savingsJar(state.theme,percent)}</div><div class="progress-track"><i style="width:${progress}%"></i></div><div class="goal-numbers"><strong>${money(state.profile.saved)}</strong><span>${percent >= 100 ? 'Goal reached!' : `${percent}% of ${money(state.profile.target)}`}</span></div><button class="link-button" data-action="edit-goal">Edit goal ${icon('arrow',15)}</button></section></div>
     <div class="lower-grid"><section class="section-panel"><div class="section-heading"><div><h2>Weekly spending ${regionLabel('weekly')}</h2><p>${money(spent)} spent this week</p></div></div>${chart()}</section>
     <section class="section-panel activity"><div class="section-heading"><div><h2>Recent expenses</h2><p>Your latest transactions</p></div><button class="link-button" data-action="navigate" data-id="history">View all ${icon('arrow',15)}</button></div>${recent.length ? recent.map(expenseRow).join('') : '<p class="empty">No expenses yet. Add one to get started.</p>'}</section></div>
     <section class="coach-strip">${coachMark(23)}<div><h2>Weekly coach note</h2><p>${insight()}</p></div><button class="outline-button" data-action="navigate" data-id="coach">Open coach ${icon('arrow',16)}</button></section>`;
@@ -575,6 +706,7 @@ function render() {
   const content = {home,inbox,coach,recap,history:historyView,settings}[view]();
   app.innerHTML = `<div class="app-shell">${sidebar()}<div class="workspace">${topbar()}<main class="main-content">${content}</main></div><nav class="bottom-nav" aria-label="Mobile navigation">${navItems.map(navButton).join('')}</nav></div>`;
   if (view === 'inbox' && state.pending.length) bindSwipe();
+  if (view === 'home') bindJar();
 }
 function showDialog(title, body, formType) {
   dialog.classList.remove('wide-dialog');
@@ -816,6 +948,11 @@ document.addEventListener('submit', event => {
     apiModel = data.model.trim();
     recaps.clear(); resetAICoach(); render(); toast('AI settings applied for this session.');
   }
+});
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || (jarStart !== null && Date.now() - jarStart < jarTime)) return;
+  jarStart = null;
+  if (view === 'home' && !dialog.open) render();
 });
 render();
 // Load regional styling even when an older demo document is cached.

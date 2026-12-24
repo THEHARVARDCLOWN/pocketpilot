@@ -233,3 +233,54 @@
 
 /* Region-specific touches */
 :root[data-theme="bengal"] .balance-panel::before { border-color:rgba(255,246,232,.5); }
+
+/* Savings jar, in every theme */
+:root .goal-panel .goal-art { width:134px; height:147px; right:16px; top:14px; opacity:1; }
+:root .goal-panel { min-height:252px; }
+:root .goal-panel h2, :root[data-look="folk"] .goal-panel h2 { max-width:calc(100% - 128px); overflow-wrap:anywhere; }
+.savings-jar { display:block; overflow:visible; }
+.goal-panel h2 { margin-bottom:14px; }
+.savings-jar .jar-coins .coin { transform-box:view-box; }
+@keyframes coin-drop {
+  0% { transform:translateY(var(--drop)); opacity:0; animation-timing-function:cubic-bezier(.5,0,.9,.6); }
+  12% { opacity:1; }
+  68% { transform:translateY(0); animation-timing-function:ease-out; }
+  84% { transform:translateY(-5px); animation-timing-function:ease-in; }
+  100% { transform:translateY(0); }
+}
+@keyframes goal-grow { from { width:0; } }
+@keyframes jar-settle { 0%,100% { transform:rotate(0); } 30% { transform:rotate(-2.2deg); } 65% { transform:rotate(1.6deg); } }
+@keyframes jar-sparkle { from { opacity:0; transform:scale(.5); } }
+.jar-waiting .jar-coins, .jar-waiting .jar-sparkles { visibility:hidden; }
+.jar-waiting .progress-track i { width:0 !important; }
+.jar-filling .jar-coins .coin { animation:coin-drop .55s calc(var(--at) + var(--skip)) both; }
+.jar-filling .progress-track i { animation:goal-grow 2.1s var(--skip) cubic-bezier(.3,.1,.4,1) both; }
+.jar-filling .savings-jar { transform-origin:50% 95%; animation:jar-settle .5s calc(1.9s + var(--skip)) ease-in-out; }
+.jar-filling .jar-sparkles { transform-box:fill-box; transform-origin:center; animation:jar-sparkle .4s calc(2s + var(--skip)) backwards; }
+@media (min-width:761px) and (max-width:1050px) {
+  :root .goal-panel .goal-art { width:92px; height:101px; right:10px; top:44px; }
+  :root .goal-panel h2, :root[data-look="folk"] .goal-panel h2 { max-width:calc(100% - 92px); }
+}
+@media (max-width:760px) {
+  :root .goal-panel, :root[data-look="folk"] .goal-panel { min-height:172px; padding:18px 144px 16px 20px; }
+  :root .goal-panel .goal-art { width:122px; height:134px; right:12px; top:50%; margin-top:-69px; }
+  :root .goal-panel h2, :root[data-look="folk"] .goal-panel h2 { max-width:100%; font-size:22px; }
+  :root .goal-numbers { flex-wrap:wrap; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .jar-waiting .jar-coins, .jar-waiting .jar-sparkles { visibility:visible; }
+}
+/* A shorter Home header on phones, so the savings jar is on the first screen */
+@media (max-width:760px) {
+  :root .page-home.scene-heading { min-height:0; margin-bottom:14px; }
+  :root[data-look="folk"] .page-home.scene-heading { padding:36px 18px 16px; }
+  :root .page-home .scene-copy { width:50%; padding:0; }
+  :root .page-home .scene-copy h1 { font-size:30px; overflow-wrap:anywhere; }
+  :root .page-home .scene-copy p { font-size:14px; }
+  :root .page-home .scene-actions { white-space:nowrap; }
+  :root .page-home .scene-art { position:absolute; top:0; right:0; height:100%; max-height:none; margin:0; object-fit:cover; }
+  :root .page-home .scene-copy h1.long-title { font-size:18px; line-height:1.25; }
+  :root[data-theme="kerala"] .page-home.scene-heading { padding:20px 18px 18px; }
+  :root[data-theme="kerala"] .page-home .scene-art { width:52%; }
+  :root[data-look="folk"] .page-home .scene-art { width:100%; left:15%; object-position:62% 100%; }
+}
