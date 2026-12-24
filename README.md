@@ -46,11 +46,11 @@ PocketPilot suggests a category from the payment name. Every choice can be undon
 
 <table>
 <tr>
-<td><img src="docs/screenshots/phone-home.webp" alt="Home page on a phone"></td>
-<td><img src="docs/screenshots/phone-inbox.webp" alt="Payment inbox on a phone"></td>
-<td><img src="docs/screenshots/phone-coach.webp" alt="Budget coach on a phone"></td>
-<td><img src="docs/screenshots/phone-recap.webp" alt="Monthly recap on a phone"></td>
-<td><img src="docs/screenshots/phone-history.webp" alt="Transaction history on a phone"></td>
+<td width="20%"><img src="docs/screenshots/phone-home.webp" width="100%" alt="Home page on a phone"></td>
+<td width="20%"><img src="docs/screenshots/phone-inbox.webp" width="100%" alt="Payment inbox on a phone"></td>
+<td width="20%"><img src="docs/screenshots/phone-coach.webp" width="100%" alt="Budget coach on a phone"></td>
+<td width="20%"><img src="docs/screenshots/phone-recap.webp" width="100%" alt="Monthly recap on a phone"></td>
+<td width="20%"><img src="docs/screenshots/phone-history.webp" width="100%" alt="Transaction history on a phone"></td>
 </tr>
 <tr>
 <td align="center"><b>Home</b><br>What is left to spend this week</td>
@@ -73,21 +73,34 @@ Both are worked out on your device and need no account or key. When you run the 
 
 Switch from the button at the top of any page. All the artwork is original SVG, drawn by the scripts in [`work/`](work).
 
-| | | |
-|:-:|:-:|:-:|
-| ![Tamil Nadu theme](docs/screenshots/theme-tamil.webp)<br>**Tamil Nadu**<br>Gopuram and kolam | ![Kerala theme](docs/screenshots/theme-kerala.webp)<br>**Kerala**<br>Kasavu and pookalam | ![Rajasthan theme](docs/screenshots/theme-rajasthan.webp)<br>**Rajasthan**<br>Hawa Mahal and bandhani |
-| ![Punjab theme](docs/screenshots/theme-punjab.webp)<br>**Punjab**<br>Dhol and phulkari | ![West Bengal theme](docs/screenshots/theme-bengal.webp)<br>**West Bengal**<br>Howrah and alpona | ![Maharashtra theme](docs/screenshots/theme-maharashtra.webp)<br>**Maharashtra**<br>Warli and Paithani |
-| ![Neutral theme](docs/screenshots/theme-neutral.webp)<br>**Neutral**<br>Minimal | ![Theme picker](docs/screenshots/desktop-themes.webp)<br>**Theme picker**<br>Previews as you choose | |
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/theme-tamil.webp" width="100%" alt="Tamil Nadu theme"><br><b>Tamil Nadu</b><br>Gopuram and kolam</td>
+<td width="50%" align="center"><img src="docs/screenshots/theme-kerala.webp" width="100%" alt="Kerala theme"><br><b>Kerala</b><br>Kasavu and pookalam</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/theme-rajasthan.webp" width="100%" alt="Rajasthan theme"><br><b>Rajasthan</b><br>Hawa Mahal and bandhani</td>
+<td width="50%" align="center"><img src="docs/screenshots/theme-punjab.webp" width="100%" alt="Punjab theme"><br><b>Punjab</b><br>Dhol and phulkari</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/theme-bengal.webp" width="100%" alt="West Bengal theme"><br><b>West Bengal</b><br>Howrah and alpona</td>
+<td width="50%" align="center"><img src="docs/screenshots/theme-maharashtra.webp" width="100%" alt="Maharashtra theme"><br><b>Maharashtra</b><br>Warli and Paithani</td>
+</tr>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/theme-neutral.webp" width="100%" alt="Neutral theme"><br><b>Neutral</b><br>Minimal</td>
+<td width="50%" align="center"><img src="docs/screenshots/desktop-themes.webp" width="100%" alt="Theme picker"><br><b>Theme picker</b><br>Previews as you choose</td>
+</tr>
+</table>
 
 ## How it works
 
 ```mermaid
-flowchart LR
-  A[Android payment alert<br>only if you turn it on] --> C[Inbox]
-  B[Simulated payment<br>web demo] --> C
-  C -->|swipe or tap| D[Saved on your device]
-  D --> E[Home, History,<br>Coach and Recap]
-  E -.->|optional, on request| F[Groq or OpenAI<br>with your own key]
+flowchart TB
+  A[Android payment alert] --> C[Inbox]
+  B[Simulated payment] --> C
+  C -->|You pick a category| D[Saved on your device]
+  D --> E[Home and History]
+  D --> F[Coach and Recap]
 ```
 
 - **Your budget stays with you.** It is saved in your browser or in the Android app. There is no PocketPilot account or database.
