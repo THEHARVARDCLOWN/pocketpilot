@@ -66,12 +66,15 @@ const themes = {
 const sticker = (theme, role) => `assets/${theme}/stickers/${themes[theme].stickers[role]}.svg`;
 const key = 'pocketpilot-demo-v1';
 const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-const money = paise => '₹' + (paise / 100).toLocaleString('en-IN', {maximumFractionDigits:2});
+const moneyFormat = new Intl.NumberFormat('en-IN', {maximumFractionDigits:2});
+const money = paise => '₹' + moneyFormat.format(paise / 100);
+const maxRupees = 10000000; // The most any amount field accepts.
 const amountToPaise = value => Math.round(Number(value) * 100);
 const today = () => new Date().toLocaleDateString('en-CA');
 const dateKey = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
-const dateLabel = value => new Date(value + 'T12:00:00').toLocaleDateString('en-IN', {day:'numeric', month:'short'});
+const dayFormat = new Intl.DateTimeFormat('en-IN', {day:'numeric', month:'short'});
+const dateLabel = value => dayFormat.format(new Date(value + 'T12:00:00'));
 function weekInfo() {
   const start = new Date();
   start.setHours(12,0,0,0);
@@ -95,11 +98,32 @@ function seed() {
     ], pending:[]
   };
 }
+// Repairs saved data that is damaged or from another version, so one bad value cannot stop the app from opening.
+function cleanState(saved) {
+  const start = seed(), profile = {...start.profile, ...saved.profile};
+  for (const field of ['name','aim']) if (typeof profile[field] !== 'string' || !profile[field].trim()) profile[field] = field === 'name' ? 'Student' : 'My goal';
+  for (const field of ['target','saved','income','reserve']) if (!Number.isSafeInteger(profile[field]) || profile[field] < 0) profile[field] = 0;
+  const isDate = value => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && dateKey(new Date(value + 'T12:00:00')) === value;
+  const entries = list => list.filter(item => item && Number.isSafeInteger(item.amount) && item.amount > 0 && isDate(item.date))
+    .map(item => ({...item, id:String(item.id || uid()), merchant:String(item.merchant || 'Unknown merchant')}));
+  return {...saved, profile, theme:Object.hasOwn(themes,saved.theme) ? saved.theme : start.theme,
+    expenses:entries(saved.expenses).map(item => ({...item, category:category(item.category).id})), pending:entries(saved.pending)};
+}
 function readState() {
+  let raw = null;
   try {
-    const saved = JSON.parse(localStorage.getItem(key));
-    return saved?.profile && Array.isArray(saved.expenses) && Array.isArray(saved.pending) ? saved : seed();
-  } catch { return seed(); }
+    raw = localStorage.getItem(key);
+    if (!raw) return seed();
+    const saved = JSON.parse(raw);
+    if (saved?.profile && Array.isArray(saved.expenses) && Array.isArray(saved.pending)) {
+      const clean = cleanState(saved);
+      // Keep a copy of the original when an entry could not be read.
+      if (clean.expenses.length + clean.pending.length < saved.expenses.length + saved.pending.length) localStorage.setItem(key + '-damaged', raw);
+      return clean;
+    }
+  } catch { /* Fall through to the sample data. */ }
+  try { if (raw) localStorage.setItem(key + '-damaged', raw); } catch { /* Storage is unavailable. */ }
+  return seed();
 }
 let state = readState();
 function addDemoMonthHistory() {
@@ -365,7 +389,7 @@ function pageHeading(scene, title, description, actions = '') {
   const art = look === 'folk' ? `assets/${state.theme}/town/scene-${scene}.svg` : `assets/${state.theme}/scenes/scene-${scene}.svg?v=3`;
   return `<section class="page-heading page-${scene} ${titles ? 'scene-heading' : ''}">
     ${titles ? `<img class="scene-art" src="${art}" alt="" aria-hidden="true">` : ''}
-    <div class="scene-copy"><div class="scene-text">${titles ? `<span class="${look === 'folk' ? 'region-caption' : 'kerala-caption'}" lang="${lang}">${titles[scene]}</span>` : ''}<h1${title.length > 14 ? ' class="long-title"' : ''}>${escapeText(title)}</h1><p>${escapeText(description)}</p></div>
+    <div class="scene-copy"><div class="scene-text">${titles ? `<span class="${look === 'folk' ? 'region-caption' : 'kerala-caption'}" lang="${lang}">${titles[scene]}</span>` : ''}<h1 tabindex="-1" data-page-title${title.length > 14 ? ' class="long-title"' : ''}>${escapeText(title)}</h1><p>${escapeText(description)}</p></div>
     ${actions ? `<div class="scene-actions">${actions}</div>` : ''}</div></section>`;
 }
 function regionLabel(word) {
@@ -375,10 +399,10 @@ function regionLabel(word) {
 function welcome() {
   const steps = ['Your name','Your goal','Your theme'];
   let fields = '';
-  if (welcomeStep === 0) fields = `<label>Your name<input name="name" maxlength="40" required value="${escapeText(draft.name)}" placeholder="Your first name"></label><p class="field-hint">A nickname works too.</p>`;
-  if (welcomeStep === 1) fields = `<label>What are you saving for?<input name="aim" maxlength="60" required value="${escapeText(draft.aim)}"></label><div class="form-row"><label>Goal amount (₹)<input name="target" type="number" min="1" step="0.01" required value="${draft.target/100}"></label><label>Saved so far (₹)<input name="saved" type="number" min="0" step="0.01" required value="${draft.saved/100}"></label></div><div class="form-row"><label>Weekly money (₹)<input name="income" type="number" min="0" step="0.01" required value="${draft.income/100}"></label><label>Weekly savings reserve (₹)<input name="reserve" type="number" min="0" step="0.01" required value="${draft.reserve/100}"></label></div>`;
+  if (welcomeStep === 0) fields = `<label>Your name<input name="name" maxlength="40" required ${notBlank} value="${escapeText(draft.name)}" placeholder="Your first name"></label><p class="field-hint">A nickname works too.</p>`;
+  if (welcomeStep === 1) fields = `<label>What are you saving for?<input name="aim" maxlength="60" required ${notBlank} value="${escapeText(draft.aim)}"></label><div class="form-row"><label>Goal amount (₹)<input name="target" type="number" min="1" max="${maxRupees}" step="0.01" required value="${draft.target/100}"></label><label>Saved so far (₹)<input name="saved" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.saved/100}"></label></div><div class="form-row"><label>Weekly money (₹)<input name="income" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.income/100}"></label><label>Weekly savings reserve (₹)<input name="reserve" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.reserve/100}"></label></div>`;
   if (welcomeStep === 2) fields = themeChoices(draft.theme,'draft-theme');
-  app.innerHTML = `<div class="welcome-shell"><aside class="welcome-art">${brand()}<div class="welcome-illustration">${welcomeArt()}</div><div class="welcome-caption"><h1>Make room for<br>your goals.</h1><p>A student budget companion for everyday payments and weekly savings.</p></div></aside><main class="welcome-form"><div class="setup-inner"><div class="step-track">${steps.map((step,index) => `<span class="${index <= welcomeStep ? 'active' : ''}"><i></i>${step}</span>`).join('')}</div><h2>${['What should we call you?','Set your savings goal','Choose your theme'][welcomeStep]}</h2><p class="intro">${['Your name personalizes your dashboard.','Set a weekly budget and a goal to work toward.','You can switch themes anytime in settings.'][welcomeStep]}</p><form id="setup-form">${fields}<div class="form-actions">${welcomeStep ? '<button type="button" class="secondary" data-action="setup-back">Back</button>' : ''}<button class="primary" type="submit">${welcomeStep === 2 ? 'Create my budget' : 'Continue'} ${icon('arrow',18)}</button></div></form><button class="text-button explore" data-action="explore">Explore the sample dashboard</button></div></main></div>`;
+  app.innerHTML = `<div class="welcome-shell"><aside class="welcome-art">${brand()}<div class="welcome-illustration">${welcomeArt()}</div><div class="welcome-caption"><h1>Make room for<br>your goals.</h1><p>A student budget companion for everyday payments and weekly savings.</p></div></aside><main class="welcome-form"><div class="setup-inner"><div class="step-track">${steps.map((step,index) => `<span class="${index <= welcomeStep ? 'active' : ''}"><i></i>${step}</span>`).join('')}</div><h2 tabindex="-1" data-page-title>${['What should we call you?','Set your savings goal','Choose your theme'][welcomeStep]}</h2><p class="intro">${['Your name personalizes your dashboard.','Set a weekly budget and a goal to work toward.','You can switch themes anytime in settings.'][welcomeStep]}</p><form id="setup-form">${fields}<div class="form-actions">${welcomeStep ? '<button type="button" class="secondary" data-action="setup-back">Back</button>' : ''}<button class="primary" type="submit">${welcomeStep === 2 ? 'Create my budget' : 'Continue'} ${icon('arrow',18)}</button></div></form><button class="text-button explore" data-action="explore">Explore the sample dashboard</button></div></main></div>`;
 }
 const navItems = [
   ['home','Home','home'],['inbox','Inbox','inbox'],['coach','Coach','coach'],['recap','Recap','recap'],['history','History','history']
@@ -389,9 +413,9 @@ function navButton([id,label,shape]) {
 function sidebar() {
   return `<aside class="sidebar">${brand()}<nav class="side-nav" aria-label="Main navigation">${navItems.map(navButton).join('')}</nav><div class="side-bottom"><button class="nav-item ${view === 'settings' ? 'current' : ''}" data-action="navigate" data-id="settings">${icon('settings')}<span>Settings</span></button><div class="profile"><span class="avatar">${escapeText(state.profile.name.slice(0,1).toUpperCase())}</span><span><strong>${escapeText(state.profile.name)}</strong><small>${state.demo ? 'Sample profile' : 'Student profile'}</small></span></div></div></aside>`;
 }
+const pageNames = {welcome:'Set up your budget', home:'Dashboard', inbox:'Expense inbox', coach:'Budget coach', recap:'Monthly recap', history:'Transaction history', settings:'Settings'};
 function topbar() {
-  const labels = {home:'Dashboard', inbox:'Expense inbox', coach:'Budget coach', recap:'Monthly recap', history:'Transaction history', settings:'Settings'};
-  return `<header class="topbar"><div class="breadcrumb">PocketPilot <span>/</span> <strong>${labels[view]}</strong></div><div class="top-actions"><button class="outline-button" data-action="pick-theme" aria-haspopup="dialog" aria-label="Change theme. Current theme: ${themes[state.theme].name}">${icon('palette',18)}<span>${themes[state.theme].name}</span>${icon('chevron',15)}</button><button class="icon-button mobile-settings" data-action="navigate" data-id="settings" aria-label="Settings">${icon('settings')}</button></div></header>`;
+  return `<header class="topbar"><div class="breadcrumb">PocketPilot <span>/</span> <strong>${pageNames[view]}</strong></div><div class="top-actions"><button class="outline-button" data-action="pick-theme" aria-haspopup="dialog" aria-label="Change theme. Current theme: ${themes[state.theme].name}">${icon('palette',18)}<span>${themes[state.theme].name}</span>${icon('chevron',15)}</button><button class="icon-button mobile-settings" data-action="navigate" data-id="settings" aria-label="Settings">${icon('settings')}</button></div></header>`;
 }
 function expenseRow(item) {
   const cat = category(item.category);
@@ -585,7 +609,7 @@ function coach() {
         ${apiKey ? `<small>Using AI sends category totals, counts, daily amounts and your weekly allowance to ${aiProviders[aiProvider].name}. Names and merchants are excluded.</small>` : ''}
       </section>
     </div>
-    <section class="section-panel simulator"><h2>Can I afford it?</h2><p>Preview a purchase against your available weekly allowance.</p><form id="scenario-form"><label><span>Purchase amount (₹) ${regionLabel('amount')}</span><input name="cost" type="number" min="0.01" step="0.01" required value="${escapeText(scenario)}" placeholder="e.g. 600"></label><button class="primary">Calculate impact ${icon('arrow',17)}</button></form>
+    <section class="section-panel simulator"><h2>Can I afford it?</h2><p>Preview a purchase against your available weekly allowance.</p><form id="scenario-form"><label><span>Purchase amount (₹) ${regionLabel('amount')}</span><input name="cost" type="number" min="0.01" max="${maxRupees}" step="0.01" required value="${escapeText(scenario)}" placeholder="e.g. 600"></label><button class="primary">Calculate impact ${icon('arrow',17)}</button></form>
     ${scenario && cost > 0 ? `<div class="scenario-result"><h3>${available-cost >= 0 ? 'Within your allowance' : 'Above your allowance'}</h3><p>After ${money(cost)}, you would have <strong>${money(available-cost)}</strong> available this week. ${available-cost < 0 ? 'Consider delaying the purchase or adjusting your plan.' : 'Your planned savings reserve stays included.'}</p></div>` : ''}</section>
     <p class="footnote">The built-in coach and affordability calculator work on this device. AI runs only when you request it.</p>`;
 }
@@ -658,12 +682,10 @@ function historyResults() {
   const now = new Date(), yesterday = new Date();
   yesterday.setDate(now.getDate()-1);
   const names = {[dateKey(now)]:'Today', [dateKey(yesterday)]:'Yesterday'};
-  const days = [...new Set(entries.map(item => item.date))];
+  const days = new Map();
+  for (const item of entries) days.has(item.date) ? days.get(item.date).push(item) : days.set(item.date,[item]);
   const sum = items => items.reduce((total,item) => total + item.amount,0);
-  return `<p class="result-summary">${entries.length} ${entries.length === 1 ? 'expense' : 'expenses'} · ${money(sum(entries))}</p>${days.map(day => {
-    const items = entries.filter(item => item.date === day);
-    return `<section class="day-group"><h3><span>${names[day] ? names[day] + ' · ' : ''}${dateLabel(day)}</span><span>${money(sum(items))}</span></h3>${items.map(expenseRow).join('')}</section>`;
-  }).join('')}`;
+  return `<p class="result-summary">${entries.length} ${entries.length === 1 ? 'expense' : 'expenses'} · ${money(sum(entries))}</p>${[...days].map(([day,items]) => `<section class="day-group"><h3><span>${names[day] ? names[day] + ' · ' : ''}${dateLabel(day)}</span><span>${money(sum(items))}</span></h3>${items.map(expenseRow).join('')}</section>`).join('')}`;
 }
 function historyView() {
   const chips = [{id:'all',name:'All'},...categories];
@@ -693,6 +715,24 @@ function applyTheme(id) {
   document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', themes[id].bar);
 }
 // Rendering replaces the buttons, so put keyboard focus back on the one just used.
+// Drawing a page replaces its controls, so remember which one had focus and return to it.
+function focusedControl() {
+  const element = document.activeElement;
+  if (!element || element === document.body || !app.contains?.(element)) return '';
+  const {action, id} = element.dataset;
+  if (element.id) return '#' + CSS.escape(element.id);
+  if (action) return `[data-action="${action}"]` + (id ? `[data-id="${CSS.escape(id)}"]` : '');
+  return element.form?.id ? `#${element.form.id} ` + (element.name ? `[name="${element.name}"]` : '.primary') : 'h1';
+}
+function focusOn(selector) {
+  const visible = [...app.querySelectorAll(selector)].find(element => element.getClientRects().length);
+  (visible || app.querySelector('[data-page-title]'))?.focus({preventScroll:true});
+}
+// Moves to another page and adds it to the browser's history, so Back works.
+function go(next, replace = false) {
+  if (next !== view) try { history[replace ? 'replaceState' : 'pushState']({view:next}, ''); } catch { /* Not allowed inside some embedded pages. */ }
+  view = next;
+}
 function refocus(action, id) {
   (dialog.open ? dialog : app).querySelector(`[data-action="${action}"][data-id="${id}"]`)?.focus({preventScroll:true});
 }
@@ -700,24 +740,36 @@ function themeDialog() {
   showDialog('Choose a theme', `${themeChoices(state.theme,'theme')}<div class="form-actions"><button type="button" class="primary" data-action="close-dialog">Done</button></div>`, 'theme-form');
   dialog.classList.add('wide-dialog');
 }
+let shownPage = '';
 function render() {
+  const page = view + (view === 'welcome' ? welcomeStep : ''), focused = focusedControl();
   applyTheme(view === 'welcome' ? draft.theme : state.theme);
+  document.title = `${pageNames[view]} · PocketPilot`;
+  drawPage();
+  // A new page starts at its heading, which also announces it to screen readers.
+  if (focused) focusOn(page === shownPage ? focused : '[data-page-title]');
+  shownPage = page;
+}
+function drawPage() {
   if (view === 'welcome') { welcome(); return; }
   const content = {home,inbox,coach,recap,history:historyView,settings}[view]();
   app.innerHTML = `<div class="app-shell">${sidebar()}<div class="workspace">${topbar()}<main class="main-content">${content}</main></div><nav class="bottom-nav" aria-label="Mobile navigation">${navItems.map(navButton).join('')}</nav></div>`;
   if (view === 'inbox' && state.pending.length) bindSwipe();
   if (view === 'home') bindJar();
 }
+let dialogOpener = '';
 function showDialog(title, body, formType) {
+  if (!dialog.open) dialogOpener = focusedControl();
   dialog.classList.remove('wide-dialog');
-  dialog.innerHTML = `<div class="dialog-header"><h2>${title}</h2><button class="icon-button" data-action="close-dialog" aria-label="Close">${icon('close')}</button></div><form id="${formType}">${body}</form>`;
+  dialog.innerHTML = `<div class="dialog-header"><h2 id="dialog-title" tabindex="-1"${body.includes(' autofocus') ? '' : ' autofocus'}>${title}</h2><button class="icon-button" data-action="close-dialog" aria-label="Close">${icon('close')}</button></div><form id="${formType}">${body}</form>`;
   if (!dialog.open) dialog.showModal();
 }
+const notBlank = 'pattern=".*\\S.*" title="Enter at least one letter or number."';
 function expenseDialog(item, simulated = false) {
   const current = item || {merchant:simulated ? 'Campus Canteen' : '', amount:simulated ? 8500 : '', category:'food', date:dateKey(new Date())};
   showDialog(simulated ? 'Simulate UPI payment' : item ? 'Edit expense' : 'Add expense',
-    `<label>Merchant<input name="merchant" required maxlength="80" value="${escapeText(current.merchant)}" placeholder="Merchant name"></label>
-    <div class="form-row"><label><span>Amount (₹) ${regionLabel('amount')}</span><input name="amount" required type="number" min="0.01" step="0.01" value="${current.amount ? current.amount/100 : ''}"></label><label><span>Date ${regionLabel('date')}</span><input name="date" required type="date" value="${current.date}"></label></div>
+    `<label>Merchant<input name="merchant" required ${notBlank} maxlength="80"${item || simulated ? '' : ' autofocus'} value="${escapeText(current.merchant)}" placeholder="Merchant name"></label>
+    <div class="form-row"><label><span>Amount (₹) ${regionLabel('amount')}</span><input name="amount" required type="number" min="0.01" max="${maxRupees}" step="0.01" value="${current.amount ? current.amount/100 : ''}"></label><label><span>Date ${regionLabel('date')}</span><input name="date" required type="date" max="${[current.date,dateKey(new Date())].sort()[1]}" value="${current.date}"></label></div>
     ${simulated ? '<p class="field-hint">Creates a synthetic payment in the review inbox.</p>' : `<label>Category<select name="category">${categories.map(cat => `<option value="${cat.id}" ${current.category === cat.id ? 'selected' : ''}>${cat.name}</option>`).join('')}</select></label>`}
     <div class="form-actions">${item ? `<button type="button" class="secondary" data-action="delete-expense" data-id="${escapeText(item.id)}">Delete</button>` : ''}<button class="primary" type="submit">${simulated ? 'Send to inbox' : 'Save expense'}</button></div>`, simulated ? 'simulate-form' : 'expense-form');
   dialog.dataset.editId = item?.id || '';
@@ -852,19 +904,19 @@ document.addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action, id = button.dataset.id;
-  if (action === 'navigate') { view = id; recapError = ''; render(); document.querySelector('.main-content')?.classList.add('arriving'); window.scrollTo(0,0); }
+  if (action === 'navigate') { go(id); recapError = ''; render(); document.querySelector('.main-content')?.classList.add('arriving'); window.scrollTo(0,0); }
   if (action === 'pick-theme') { themeDialog(); refocus('theme',state.theme); }
   if (action === 'theme') {
     state.theme = id; persist(); render();
     if (dialog.open) themeDialog(); else toast('Theme updated.');
     refocus('theme',id);
   }
-  if (action === 'draft-theme') { draft.theme = id; render(); refocus('draft-theme',id); }
-  if (action === 'filter') { filter = id; render(); refocus('filter',id); }
+  if (action === 'draft-theme') { draft.theme = id; render(); }
+  if (action === 'filter') { filter = id; render(); }
   if (action === 'clear-filters') { filter = 'all'; search = ''; render(); }
   if (action === 'setup-back') { welcomeStep = Math.max(0,welcomeStep-1); render(); }
-  if (action === 'setup') { draft = {...state.profile,theme:state.theme}; welcomeStep = 0; view = 'welcome'; render(); }
-  if (action === 'explore') { state.setup = true; persist(); view = 'home'; render(); }
+  if (action === 'setup') { draft = {...state.profile,theme:state.theme}; welcomeStep = 0; go('welcome'); render(); }
+  if (action === 'explore') { state.setup = true; persist(); go('home',true); render(); }
   if (action === 'add-expense') expenseDialog();
   if (action === 'simulate') expenseDialog(null,true);
   if (action === 'edit-expense') expenseDialog(state.expenses.find(item => item.id === id));
@@ -875,7 +927,7 @@ document.addEventListener('click', event => {
   if (action === 'clear-key') { apiKey = ''; recaps.clear(); resetAICoach(); render(); toast('API key cleared.'); }
   if (action === 'edit-goal') {
     const profile = state.profile;
-    showDialog('Edit savings goal', `<label>Goal name<input name="aim" required maxlength="60" value="${escapeText(profile.aim)}"></label><div class="form-row"><label><span>Target (₹) ${regionLabel('target')}</span><input name="target" required type="number" min="1" step="0.01" value="${profile.target/100}"></label><label><span>Saved (₹) ${regionLabel('saved')}</span><input name="saved" required type="number" min="0" step="0.01" value="${profile.saved/100}"></label></div><div class="form-actions"><button class="primary">Save goal</button></div>`,'goal-form');
+    showDialog('Edit savings goal', `<label>Goal name<input name="aim" required ${notBlank} maxlength="60" autofocus value="${escapeText(profile.aim)}"></label><div class="form-row"><label><span>Target (₹) ${regionLabel('target')}</span><input name="target" required type="number" min="1" max="${maxRupees}" step="0.01" value="${profile.target/100}"></label><label><span>Saved (₹) ${regionLabel('saved')}</span><input name="saved" required type="number" min="0" max="${maxRupees}" step="0.01" value="${profile.saved/100}"></label></div><div class="form-actions"><button class="primary">Save goal</button></div>`,'goal-form');
   }
   if (action === 'delete-expense') {
     const item = state.expenses.find(entry => entry.id === id);
@@ -884,7 +936,7 @@ document.addEventListener('click', event => {
   if (action === 'undo' && lastAction) {
     if (lastAction.type === 'classify') { state.expenses = state.expenses.filter(item => item.id !== lastAction.item.id); state.pending.unshift(lastAction.item); }
     if (lastAction.type === 'delete') state.expenses.push(lastAction.item);
-    lastAction = null; persist(); render(); toast('Change undone.');
+    lastAction = null; persist(); render(); toast('Change undone.'); focusOn('[data-page-title]');
   }
 });
 document.addEventListener('input', event => {
@@ -909,7 +961,12 @@ document.addEventListener('submit', event => {
   if (form.id === 'setup-form') {
     if (welcomeStep === 0) { draft.name = data.name.trim(); if (!draft.name) return; }
     if (welcomeStep === 1) {
-      if (Number(data.reserve) > Number(data.income)) { toast('Savings reserve must be within weekly money.'); return; }
+      if (Number(data.reserve) > Number(data.income)) {
+        const field = form.elements.reserve;
+        field.setCustomValidity('Keep this at or below your weekly money.'); field.reportValidity();
+        form.addEventListener('input', () => field.setCustomValidity(''), {once:true});
+        return;
+      }
       draft.aim = data.aim.trim(); if (!draft.aim) return;
       ['target','saved','income','reserve'].forEach(field => draft[field] = amountToPaise(data[field]));
     }
@@ -918,7 +975,7 @@ document.addEventListener('submit', event => {
       if (state.demo) { state.expenses = []; state.pending = []; }
       state.profile = {name:draft.name, aim:draft.aim, target:draft.target, saved:draft.saved, income:draft.income, reserve:draft.reserve};
       state.theme = draft.theme; state.setup = true; state.demo = false;
-      persist(); view = 'home'; render(); toast('Your budget is ready.');
+      persist(); go('home',true); render(); toast('Your budget is ready.');
     }
   }
   if (form.id === 'expense-form' || form.id === 'simulate-form') {
@@ -928,7 +985,7 @@ document.addEventListener('submit', event => {
     const entry = {id:editId || uid(),merchant,amount,date:data.date};
     if (form.id === 'simulate-form') {
       state.pending.push({...entry,suggested:suggest(merchant)});
-      view = 'inbox'; toast('Simulated payment added to inbox.');
+      go('inbox'); toast('Simulated payment added to inbox.');
     } else {
       entry.category = data.category;
       if (editId) state.expenses = state.expenses.map(item => item.id === editId ? entry : item);
@@ -949,6 +1006,16 @@ document.addEventListener('submit', event => {
     recaps.clear(); resetAICoach(); render(); toast('AI settings applied for this session.');
   }
 });
+dialog.addEventListener?.('close', () => {
+  // The page may have been redrawn while the dialog was open.
+  if (dialogOpener && document.activeElement === document.body) focusOn(dialogOpener);
+});
+globalThis.addEventListener?.('popstate', event => {
+  if (dialog.open) { dialog.close(); try { history.pushState({view}, ''); } catch { /* Not allowed inside some embedded pages. */ } return; }
+  view = state.setup ? event.state?.view || 'home' : 'welcome';
+  recapError = ''; render(); focusOn('[data-page-title]'); window.scrollTo(0,0);
+});
+try { history.replaceState({view}, ''); } catch { /* Not allowed inside some embedded pages. */ }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || (jarStart !== null && Date.now() - jarStart < jarTime)) return;
   jarStart = null;

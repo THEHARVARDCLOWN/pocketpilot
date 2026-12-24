@@ -1,0 +1,151 @@
+// Check every page, theme and size in a real browser. Run from the repository root: node work/check_ui.mjs
+import {openBrowser, wait} from './browser.mjs';
+
+const browser = await openBrowser({'/':'outputs/pocketpilot-web'});
+const {run, open, press, size, motion, errors} = browser;
+let failed = 0;
+const check = (name, problems) => {
+  const list = Array.isArray(problems) ? problems : problems ? [] : ['failed'];
+  if (list.length) failed++;
+  console.log((list.length ? 'FAIL ' : 'ok   ') + name + (list.length ? ` (${list.length})\n       ` + list.slice(0, 14).join('\n       ') : ''));
+};
+// The same problem in several themes or pages is one line, with the places it was seen.
+const grouped = found => {
+  const places = new Map();
+  for (const item of found) { const at = item.indexOf(': '), [where, what] = at < 0 ? ['', item] : [item.slice(0, at), item.slice(at + 2)]; places.set(what, [...(places.get(what) || []), where]); }
+  return [...places].map(([what, where]) => `${what}  [${where.length > 3 ? where.slice(0, 2).join(', ') + ` and ${where.length - 2} more` : where.join(', ')}]`);
+};
+const fresh = (extra = '') => run(`const s = seed(); s.setup = true; s.demo = false; ${extra}; localStorage.setItem(key, JSON.stringify(s));`);
+
+// Runs in the page: everything wrong with the current screen.
+const inspect = `const inspect = where => {
+  const found = [], add = text => found.push(where + ': ' + text), visible = el => el.getClientRects().length && getComputedStyle(el).visibility !== 'hidden';
+  const label = el => (el.textContent.trim().replace(/\\s+/g, ' ').slice(0, 34) || el.className || el.tagName);
+  if (document.documentElement.scrollWidth > innerWidth) add('scrolls sideways by ' + (document.documentElement.scrollWidth - innerWidth));
+  const root = dialog.open ? dialog : document;
+  for (const el of root.querySelectorAll('button,a,input,select,[tabindex]')) {
+    if (!visible(el)) continue;
+    const name = el.getAttribute('aria-label') || el.labels?.[0]?.textContent.trim() || (el.matches('button,a,[tabindex]') && el.textContent.trim());
+    if (!name) add('no name on ' + el.outerHTML.slice(0, 60));
+    const box = el.getBoundingClientRect();
+    if (box.width < 24 || box.height < 24) add('small target ' + Math.round(box.width) + 'x' + Math.round(box.height) + ' ' + label(el));
+  }
+  const ids = [...document.querySelectorAll('[id]')].map(el => el.id), twice = ids.filter((id, i) => ids.indexOf(id) !== i);
+  if (twice.length) add('repeated ids ' + [...new Set(twice)]);
+  if (!dialog.open) {
+    const levels = [...document.querySelectorAll('h1,h2,h3,h4')].filter(visible).map(el => +el.tagName[1]);
+    if (levels.filter(level => level === 1).length !== 1) add('h1 count ' + levels.filter(level => level === 1).length);
+    levels.forEach((level, i) => { if (i && level > levels[i-1] + 1) add('heading skips to h' + level); });
+  }
+  const rgb = text => { const n = text.match(/[\\d.]+/g).map(Number); return /srgb/.test(text) ? [n[0]*255, n[1]*255, n[2]*255, n[3] ?? 1] : [n[0], n[1], n[2], n[3] ?? 1]; };
+  const lum = c => { const f = v => { v /= 255; return v <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4; }; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
+  const over = (top, base) => [0,1,2].map(i => top[i]*top[3] + base[i]*(1-top[3])).concat(1);
+  const texts = document.createTreeWalker(root === document ? document.body : root, NodeFilter.SHOW_TEXT);
+  for (let node; node = texts.nextNode();) {
+    const el = node.parentElement;
+    if (!node.nodeValue.trim() || !visible(el) || el.closest('svg,option,script,style,[disabled]')) continue;
+    const layers = []; let solid = false, skip = false, fade = 1;
+    for (let up = el; up; up = up.parentElement) {
+      const style = getComputedStyle(up); fade *= +style.opacity;
+      const gradient = style.backgroundImage.match(/^linear-gradient\\(.*?((?:rgb|color)[^)]*\\))/);
+      if (gradient) { layers.push(rgb(gradient[1])); solid = true; break; }
+      const colour = rgb(style.backgroundColor); if (colour[3]) layers.push(colour);
+      if (colour[3] === 1) { solid = true; break; }
+    }
+    const back = layers.reverse().reduce((base, layer) => over(layer, base), [255,255,255,1]);
+    const style = getComputedStyle(el), ink = rgb(style.color); ink[3] *= fade;
+    const [a, b] = [lum(over(ink, back)), lum(back)].sort((x, y) => y - x), ratio = (a+.05)/(b+.05), px = parseFloat(style.fontSize);
+    if (ratio < (px >= 24 || px >= 18.6 && +style.fontWeight >= 700 ? 3 : 4.5)) add('contrast ' + ratio.toFixed(2) + ' "' + label(el) + '" ' + px + 'px');
+    if (px < 11) add('text ' + px + 'px "' + label(el) + '"');
+    const box = el.getBoundingClientRect();
+    if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow === 'hidden' && el.clientWidth) add('cut off "' + label(el) + '"');
+  }
+  return found;
+};`;
+const pages = ['home', 'inbox', 'coach', 'recap', 'history', 'settings'];
+
+try {
+  await motion('reduce'); await size(390, 844, 1); await open('/');
+  for (const [width, height] of [[320, 640], [390, 844], [820, 1000], [1280, 800]]) {
+    await size(width, height, 1);
+    check(`${width}px: 7 themes, 6 pages, empty and filled`, grouped(await run(`${inspect} const all = [];
+      for (const theme of Object.keys(themes)) for (const full of [true, false]) for (const page of ${JSON.stringify(pages)}) {
+        state = seed(); state.setup = true; state.theme = theme; state.demo = full; state.demoMonthHistory = true;
+        if (full) state.pending = [{id:'p', merchant:'Campus Canteen', amount:8500, date:dateKey(new Date()), suggested:'food'}]; else state.expenses = [];
+        view = page; render(); await document.fonts.ready; all.push(...inspect(theme + '/' + page + (full ? '' : '/empty')));
+      } return [...new Set(all)];`)));
+    check(`${width}px: setup and dialogs`, grouped(await run(`${inspect} const all = [];
+      for (const theme of Object.keys(themes)) {
+        state = seed(); state.theme = theme; view = 'welcome'; draft.theme = theme;
+        for (welcomeStep = 0; welcomeStep < 3; welcomeStep++) { render(); all.push(...inspect(theme + '/setup ' + (welcomeStep + 1))); }
+        welcomeStep = 0; state.setup = true; view = 'home'; render();
+        for (const [name, show] of Object.entries({expense:() => expenseDialog(), edit:() => expenseDialog(state.expenses[0]), simulate:() => expenseDialog(null, true),
+          goal:() => document.querySelector('[data-action=edit-goal]').click(), themes:() => themeDialog()})) {
+          show(); if (!dialog.getAttribute('aria-label') && !dialog.getAttribute('aria-labelledby')) all.push(name + ' dialog has no name');
+          const box = dialog.getBoundingClientRect(); if (box.right > innerWidth || box.left < 0) all.push(name + ' dialog is off screen');
+          all.push(...inspect(theme + '/' + name + ' dialog')); dialog.close();
+        }
+      } return [...new Set(all)];`)));
+  }
+
+  // Keyboard focus
+  await size(1280, 800, 1); await fresh(); await open('/');
+  const focus = () => run(`const el = document.activeElement; return el === document.body ? 'body' : (el.dataset.action || '') + ':' + (el.dataset.id || el.id || el.tagName)`);
+  const click = selector => run(`const el = document.querySelector('${selector}'); el.focus(); el.click();`);
+  const lost = [];
+  const kept = async name => { await wait(60); if (await focus() === 'body') lost.push(name); };
+  await click('.side-nav [data-id=history]'); await kept('after changing page');
+  await click('[data-action=add-expense]'); await run(`document.querySelector('[name=merchant]').value = 'Test'; document.querySelector('[name=amount]').value = 20; document.querySelector('#expense-form').requestSubmit();`); await kept('after saving an expense');
+  await click('[data-action=edit-expense]'); await run(`document.querySelector('[data-action=delete-expense]').click()`); await kept('after deleting an expense');
+  await click('.side-nav [data-id=home]'); await click('[data-action=edit-goal]'); await run(`document.querySelector('#goal-form').requestSubmit()`); await kept('after saving the goal');
+  await click('.side-nav [data-id=coach]'); await run(`const f = document.querySelector('#scenario-form input'); f.focus(); f.value = 100; f.form.requestSubmit();`); await kept('after checking a purchase');
+  await click('.side-nav [data-id=recap]'); await run(`const f = document.querySelector('#recap-month'); f.focus(); f.dispatchEvent(new Event('change', {bubbles:true}));`); await kept('after choosing a month');
+  await click('.side-nav [data-id=inbox]'); await click('[data-action=simulate]'); await run(`document.querySelector('#simulate-form').requestSubmit()`); await kept('after simulating a payment');
+  await click('[data-action=classify]'); await kept('after sorting a payment');
+  await click('#toast button'); await kept('after undo');
+  check('keyboard focus is kept', lost);
+  await run(`view = 'home'; render(); document.querySelector('[data-action=add-expense]').click()`); await press('Escape');
+  check('Escape closes a dialog', await run('return !dialog.open'));
+
+  // Page changes, Back and titles
+  await fresh(); await open('/');
+  const titles = []; for (const page of pages) { await run(`document.querySelector('[data-action=navigate][data-id=${page}]').click()`); titles.push(await run('return document.title')); }
+  check('each page has its own title', new Set(titles).size === pages.length);
+  await run(`document.querySelector('[data-id=history]').click(); document.querySelector('[data-id=coach]').click(); setTimeout(() => history.back(), 20)`); await wait(400);
+  check('Back returns to the previous page', await run(`return typeof view !== 'undefined' && view === 'history'`).catch(() => false));
+
+  // Damaged or hostile saved data
+  const damaged = {
+    'unknown theme':`s.theme = 'gone'`, 'missing theme':`delete s.theme`, 'missing name':`delete s.profile.name`, 'unknown category':`s.expenses[0].category = 'gone'`,
+    'expense without a date':`delete s.expenses[0].date`, 'broken amount':`s.expenses[0].amount = 'abc'`, 'empty expense':`s.expenses.push(null)`,
+    'broken goal':`s.profile.target = null; s.profile.saved = 'x'`, 'unknown suggestion':`s.pending = [{id:'p', merchant:'x', amount:100, date:'2026-12-24', suggested:'gone'}]`,
+    'script text':`const x = '"><img src=x onerror="window.hacked=1">'; s.profile.name = s.profile.aim = x; s.expenses[0] = {id:x, merchant:x, amount:100, category:'food', date:x}; s.expenses[1].category = x; s.expenses[2].amount = x; s.pending = [{id:x, merchant:x, amount:100, date:x, suggested:x}]`
+  };
+  const broken = [];
+  for (const [name, change] of Object.entries(damaged)) {
+    await open('/'); errors.length = 0; await fresh(change); await open('/');
+    const result = await run(`const bad = []; for (const page of ${JSON.stringify(pages)}) { try { view = page; render(); const text = document.querySelector('.main-content').innerText; if (/NaN|undefined|Invalid Date/.test(text)) bad.push(page + ' shows ' + text.match(/.{0,20}(NaN|undefined|Invalid Date).{0,12}/)[0].replace(/\\s+/g, ' ')); } catch (error) { bad.push(page + ' crashes: ' + error.message); } } await new Promise(r => setTimeout(r, 60)); if (window.hacked) bad.push('SCRIPT RAN'); return bad;`).catch(error => [String(error.message).split('\n')[0]]);
+    if (errors.length) result.push('error on opening: ' + errors[0].split('\n')[0]);
+    if (result.length) broken.push(name + ' -> ' + result.join('; '));
+  }
+  await run(`const s = seed(); s.setup = true; s.expenses[0].amount = 'abc'; localStorage.removeItem(key + '-damaged'); localStorage.setItem(key, JSON.stringify(s));`); await open('/');
+  if (!await run(`return localStorage.getItem(key + '-damaged')?.includes('abc') && state.expenses.length >= 4`)) broken.push('the unreadable original was not kept');
+  check('damaged saved data is survived', broken);
+
+  // Forms refuse values that would spoil the budget
+  await fresh(); await open('/'); errors.length = 0;
+  check('forms refuse impossible values', await run(`const bad = [], q = s => document.querySelector(s), future = new Date(); future.setDate(future.getDate() + 40);
+    const attempt = (open, form, values) => { open(); for (const [name, value] of Object.entries(values)) q(form + ' [name=' + name + ']').value = value; q(form).requestSubmit(); if (dialog.open) dialog.close(); };
+    let before = state.expenses.length; attempt(() => expenseDialog(), '#expense-form', {merchant:'Future', amount:'10', date:dateKey(future)}); if (state.expenses.length !== before) bad.push('an expense 40 days ahead was saved');
+    before = state.expenses.length; attempt(() => expenseDialog(), '#expense-form', {merchant:'Huge', amount:'99999999999999', date:dateKey(new Date())}); if (state.expenses.length !== before) bad.push('a 99,999,999,999,999 rupee expense was saved');
+    attempt(() => q('[data-action=edit-goal]').click(), '#goal-form', {target:'1e300', saved:'5'}); if (!Number.isSafeInteger(state.profile.target)) bad.push('goal target became ' + state.profile.target);
+    return bad;`));
+
+  // Speed
+  const speed = await run(`const out = {}, day = new Date(); state = seed(); state.setup = true;
+    state.expenses = Array.from({length:1000}, (_, i) => { const d = new Date(day); d.setDate(d.getDate() - i % 300); return {id:'x' + i, merchant:'Shop ' + i % 40, amount:1000 + i, category:categories[i % 4].id, date:dateKey(d)}; });
+    for (const page of ${JSON.stringify(pages)}) { view = page; render(); const from = performance.now(); for (let i = 0; i < 5; i++) { render(); document.body.offsetHeight; } out[page] = Math.round((performance.now() - from) / 5); } return out;`);
+  console.log('     milliseconds to draw 1,000 expenses:', JSON.stringify(speed));
+  check('pages draw in under 50 ms with 1,000 expenses', Object.entries(speed).filter(([, ms]) => ms > 50).map(([page, ms]) => page + ' ' + ms + ' ms'));
+} finally { await browser.close(); }
+process.exitCode = failed ? 1 : 0;
