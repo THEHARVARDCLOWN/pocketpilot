@@ -24,6 +24,10 @@ The original workspace layout is preserved under outputs/ and work/.
 - work/ contains the art, plan, guide and pitch generators, tests, Android web-sync script and capture helper. work/mobile_capture/ contains the original portrait web-demo screenshots used in the pitch deck.
 - source-art/tamil-previous/ holds earlier Tamil artwork the app no longer uses. source-art/tamil/ contains the user-provided Tamil reference images. The copied prepare_tamil_assets.py and create_tamil_editorial.py use this relative location.
 
+## Update the screenshots
+
+Run `node work/capture_screenshots.mjs` from the root after changing the design. It needs Node 22 or newer and Edge or Chrome, and uses ffmpeg for the swipe clip. It refreshes docs/screenshots/ and the pictures used by the pitch deck, always with sample data.
+
 ## Host the web demo
 
 Run `python work/build_hosted.py` from the root. It writes outputs/pocketpilot-hosted/, a static copy that any web host can serve without Python. work/hosted.js leaves out the optional AI controls, because those need server.py. Budgets are saved in each visitor's own browser. Rebuild after changing the web app.

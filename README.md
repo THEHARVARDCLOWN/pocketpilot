@@ -1,55 +1,130 @@
+<div align="center">
+
+<img src="outputs/pocketpilot-web/assets/favicon.svg" width="88" alt="">
+
 # PocketPilot
 
-A student budget coach for everyday UPI spending. Set a weekly budget and a savings goal, sort payments with a swipe, and see where the money goes.
+**A student budget coach for everyday UPI spending**
+
+Set a weekly budget and a savings goal, sort payments with a swipe, and see where the money goes.
+
+[![Tests and web demo](https://github.com/THEHARVARDCLOWN/pocketpilot/actions/workflows/pages.yml/badge.svg)](https://github.com/THEHARVARDCLOWN/pocketpilot/actions/workflows/pages.yml)
+[![Latest release](https://img.shields.io/github/v/release/THEHARVARDCLOWN/pocketpilot?color=571822)](https://github.com/THEHARVARDCLOWN/pocketpilot/releases/latest)
 
 **[Try the web demo](https://theharvardclown.github.io/pocketpilot/)** · **[Download the latest release](https://github.com/THEHARVARDCLOWN/pocketpilot/releases/latest)**
 
-<p>
-  <img src="outputs/pocketpilot-web/assets/tamil/town/welcome.svg" width="49%" alt="Tamil Nadu theme artwork with a gopuram and peacock">
-  <img src="outputs/pocketpilot-web/assets/rajasthan/town/welcome.svg" width="49%" alt="Rajasthan theme artwork with Hawa Mahal and a camel">
-  <img src="outputs/pocketpilot-web/assets/bengal/town/welcome.svg" width="49%" alt="West Bengal theme artwork with Howrah Bridge and an owl">
-  <img src="outputs/pocketpilot-web/assets/punjab/town/welcome.svg" width="49%" alt="Punjab theme artwork with a tractor and a dhol">
-</p>
+<img src="docs/screenshots/desktop-home.webp" width="900" alt="PocketPilot home page in the Tamil Nadu theme, with ₹1,055 available to spend and a savings goal">
 
-## Features
+</div>
 
-- Weekly budget, savings goal and daily allowance
-- Swipe inbox for sorting payments into categories
-- Searchable history, weekly chart and monthly recap
-- Built-in coaching that works offline, with optional AI rewriting using your own Groq or OpenAI key
-- Seven themes: Tamil Nadu, Kerala, Rajasthan, Punjab, West Bengal, Maharashtra and Neutral
-- Android app that can read UPI payment notifications, only after you turn that on
+> [!NOTE]
+> PocketPilot is a prototype. Payments in the web demo are simulated, and the screenshots show sample data. The Android app has not yet been tested with real payment alerts on a phone.
 
-In the web demo, payments are simulated. Budgets are saved in your own browser.
+## Sort payments with a swipe
 
-## Run the web demo
+<table>
+<tr>
+<td width="300"><img src="docs/screenshots/swipe.webp" width="280" alt="Three simulated payments being swiped into Food, Shopping and Transport"></td>
+<td>
 
-You need Python 3 and nothing else. From the repository root:
+New payments wait in the inbox until you give them a category.
 
+| Gesture | Category |
+|---|---|
+| Swipe left | Food |
+| Swipe right | Shopping |
+| Swipe up | Transport |
+| Tap | Any category, including Other |
+
+PocketPilot suggests a category from the payment name. Every choice can be undone.
+
+</td>
+</tr>
+</table>
+
+## On your phone
+
+<table>
+<tr>
+<td><img src="docs/screenshots/phone-home.webp" alt="Home page on a phone"></td>
+<td><img src="docs/screenshots/phone-inbox.webp" alt="Payment inbox on a phone"></td>
+<td><img src="docs/screenshots/phone-coach.webp" alt="Budget coach on a phone"></td>
+<td><img src="docs/screenshots/phone-recap.webp" alt="Monthly recap on a phone"></td>
+<td><img src="docs/screenshots/phone-history.webp" alt="Transaction history on a phone"></td>
+</tr>
+<tr>
+<td align="center"><b>Home</b><br>What is left to spend this week</td>
+<td align="center"><b>Inbox</b><br>Payments to sort</td>
+<td align="center"><b>Coach</b><br>Habits and purchase planning</td>
+<td align="center"><b>Recap</b><br>Monthly trends</td>
+<td align="center"><b>History</b><br>Search, filter and edit</td>
+</tr>
+</table>
+
+## Coaching and recaps
+
+| Weekly coaching | Monthly recap |
+|---|---|
+| ![Budget coach page in the Maharashtra theme](docs/screenshots/desktop-coach.webp) | ![Monthly recap page in the Rajasthan theme](docs/screenshots/desktop-recap.webp) |
+
+Both are worked out on your device and need no account or key. When you run the app locally, you can also ask Groq or OpenAI to rewrite them using your own key.
+
+## Seven themes
+
+Switch from the button at the top of any page. All the artwork is original SVG, drawn by the scripts in [`work/`](work).
+
+| | | |
+|:-:|:-:|:-:|
+| ![Tamil Nadu theme](docs/screenshots/theme-tamil.webp)<br>**Tamil Nadu**<br>Gopuram and kolam | ![Kerala theme](docs/screenshots/theme-kerala.webp)<br>**Kerala**<br>Kasavu and pookalam | ![Rajasthan theme](docs/screenshots/theme-rajasthan.webp)<br>**Rajasthan**<br>Hawa Mahal and bandhani |
+| ![Punjab theme](docs/screenshots/theme-punjab.webp)<br>**Punjab**<br>Dhol and phulkari | ![West Bengal theme](docs/screenshots/theme-bengal.webp)<br>**West Bengal**<br>Howrah and alpona | ![Maharashtra theme](docs/screenshots/theme-maharashtra.webp)<br>**Maharashtra**<br>Warli and Paithani |
+| ![Neutral theme](docs/screenshots/theme-neutral.webp)<br>**Neutral**<br>Minimal | ![Theme picker](docs/screenshots/desktop-themes.webp)<br>**Theme picker**<br>Previews as you choose | |
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Android payment alert<br>only if you turn it on] --> C[Inbox]
+  B[Simulated payment<br>web demo] --> C
+  C -->|swipe or tap| D[Saved on your device]
+  D --> E[Home, History,<br>Coach and Recap]
+  E -.->|optional, on request| F[Groq or OpenAI<br>with your own key]
 ```
+
+- **Your budget stays with you.** It is saved in your browser or in the Android app. There is no PocketPilot account or database.
+- **AI is optional and runs only when you ask.** It receives spending totals and your weekly allowance, never your name or merchants. Your key is kept in memory for the session and is not saved.
+- **Alerts are filtered on the phone.** The Android app looks only at PhonePe, Google Pay, Paytm and BHIM, and every payment waits for your review.
+
+## Run it yourself
+
+You need Python 3 and nothing else.
+
+```sh
+git clone https://github.com/THEHARVARDCLOWN/pocketpilot.git
+cd pocketpilot
 python outputs/pocketpilot-web/server.py
 ```
 
-Then open the address it prints.
+Then open http://127.0.0.1:8766/.
 
-To make a static copy for any web host, run `python work/build_hosted.py`. It writes `outputs/pocketpilot-hosted/`, without the optional AI rewriting, which needs the Python server. Every push to `main` runs the tests and publishes this copy to GitHub Pages.
+For Android, open `outputs/pocketpilot-android` in Android Studio or follow the [build notes](outputs/pocketpilot-android/README.md).
 
-## What is here
+## Development
 
 | Folder | Contents |
 |---|---|
-| `outputs/pocketpilot-web/` | Web app and local server |
-| `outputs/pocketpilot-android/` | Android project ([build notes](outputs/pocketpilot-android/README.md)) |
-| `work/` | Artwork generators, Android sync script, tests |
+| [`outputs/pocketpilot-web/`](outputs/pocketpilot-web) | Web app in plain HTML, CSS and JavaScript, with a small Python server |
+| [`outputs/pocketpilot-android/`](outputs/pocketpilot-android) | Android app in Java, showing the same web interface |
+| [`work/`](work) | Artwork generators, build scripts and tests |
+| [`docs/screenshots/`](docs/screenshots) | The pictures on this page |
 
-After changing the web app, run `python work/sync_android_web.py` to update the Android copy.
+| Task | Command |
+|---|---|
+| Run the Python tests | `python -m unittest discover -s work -p "test_*.py"` |
+| Run the JavaScript tests | `node work/test_local_coach.js` and `node work/test_weekly_coach.js` |
+| Copy web changes into Android | `python work/sync_android_web.py` |
+| Build a static copy for any web host | `python work/build_hosted.py` |
+| Retake the screenshots | `node work/capture_screenshots.mjs` |
 
-## Tests
+Every push to `main` runs the web app's tests, then publishes the static copy to GitHub Pages. That copy leaves out AI rewriting, which needs the Python server.
 
-```
-python -m unittest discover -s work -p "test_*.py"
-node work/test_local_coach.js
-node work/test_weekly_coach.js
-```
-
-[HANDOFF.md](HANDOFF.md) covers the architecture and how to add a theme. It mentions a `source-art/` folder of reference pictures and a `MANIFEST.txt`; neither is included in this repository, and the app does not need them.
+[HANDOFF.md](HANDOFF.md) covers the design decisions, known limits and how to add a theme. It mentions `source-art/` and `MANIFEST.txt`, which are not in this repository and are not needed to run the app.
