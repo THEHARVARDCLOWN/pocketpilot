@@ -1,0 +1,827 @@
+const icons = {
+  home: '<path d="m3 10 9-7 9 7v10H3z"/><path d="M9 20v-7h6v7"/>',
+  inbox: '<path d="M4 4h16l2 10v6H2v-6z"/><path d="M2 14h6l2 3h4l2-3h6"/>',
+  coach: '<path d="M12 2 14.5 9.5 22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5z"/>',
+  history: '<path d="M3 12a9 9 0 1 0 2-5M3 3v6h6"/><path d="M12 7v5l4 2"/>',
+  recap: '<path d="M3 20h18M6 16V9m6 7V4m6 12v-5"/>',
+  settings: '<path d="m10 3 4 0 1 3 3 1 3 3-2 3 1 3-3 3-3-1-3 3-3-2-3 0-2-4 2-3-1-3 3-3 3 1z"/><circle cx="12" cy="12" r="3"/>',
+  plus: '<path d="M12 4v16M4 12h16"/>',
+  wallet: '<rect x="3" y="5" width="18" height="15" rx="3"/><path d="M3 9h18m-5 4h5"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',
+  food: '<path d="M5 3v6c0 3 5 3 5 0V3M7.5 3v18M18 3c-4 4-4 9 0 10v8m0-18v10"/>',
+  transport: '<path d="M5 8 7 4h10l2 4 2 3v7H3v-7zM3 11h18M6 18v3m12-3v3M7 15h2m6 0h2"/>',
+  shopping: '<path d="M4 8h16l1 13H3zM8 9V6a4 4 0 0 1 8 0v3"/>',
+  other: '<circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/>',
+  chevron: '<path d="m7 10 5 5 5-5"/>',
+  arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+  calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/>',
+  palette: '<path d="M12 3a9 9 0 1 0 0 18h2c2 0 3-3 1-4-1-1 0-3 2-3h2c4-6-1-11-7-11z"/><circle cx="8" cy="9" r="1"/><circle cx="13" cy="7" r="1"/>',
+  spark: '<path d="m12 2 2 7 7 3-7 2-2 8-3-8-7-2 7-3z"/>',
+  check: '<path d="m4 12 5 5L20 6"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/>',
+  close: '<path d="m6 6 12 12M18 6 6 18"/>'
+};
+const standardIcon = (name, size = 20) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name] || icons.other}</svg>`;
+const regionalIcons = new Set(['home','inbox','coach','recap','history','settings','food','transport','shopping','other']);
+const icon = (name, size = 20) => {
+  const theme = themes[document.documentElement.dataset.theme];
+  return theme?.icons && regionalIcons.has(name)
+    ? `<span class="glyph-icon" aria-hidden="true" style="width:${size}px;height:${size}px;--glyph:url('assets/${theme.icons}/ui/icon-${name}.svg')"></span>`
+    : standardIcon(name,size);
+};
+const categories = [
+  {id:'food', name:'Food', icon:'food', gesture:'← Left'},
+  {id:'shopping', name:'Shopping', icon:'shopping', gesture:'→ Right'},
+  {id:'transport', name:'Transport', icon:'transport', gesture:'↑ Up'},
+  {id:'other', name:'Other', icon:'other', gesture:'Tap'}
+];
+// Each region is data: colours live in regional.css, artwork in assets/<id>/.
+const themes = {
+  tamil: {name:'Tamil Nadu', art:'Gopuram & kolam', description:'Temple silk, terracotta and turmeric', look:'folk', icons:'tamil', lang:'ta', bar:'#571822', swatches:['#571822','#b5472a','#f0b632'],
+    titles:{home:'வீடு', inbox:'செலவுகள்', coach:'ஆலோசனை', recap:'மாதக் கணக்கு', history:'பதிவுகள்', settings:'அமைப்புகள்'},
+    words:{weekly:'வாரச் செலவு', spending:'செலவு', categories:'வகைகள்', amount:'தொகை', date:'தேதி', target:'இலக்கு', saved:'சேமிப்பு'},
+    days:['தி','செ','பு','வி','வெ','ச','ஞா'], stickers:{mark:'kolam-mark', cover:'gopuram', host:'bommai', goal:'undiyal', ledger:'olai', postbox:'postbox'}},
+  kerala: {name:'Kerala', art:'Kasavu & pookalam', description:'Backwaters, brass and floral borders', icons:'kerala', lang:'ml', bar:'#52281a', swatches:['#74351e','#2f6b57','#e0b75f'],
+    titles:{home:'വീട്', inbox:'ചെലവുകൾ', coach:'ഉപദേശം', recap:'മാസക്കണക്ക്', history:'രേഖകൾ', settings:'ക്രമീകരണങ്ങൾ'},
+    words:{weekly:'ആഴ്ചയിലെ ചെലവ്', spending:'ചെലവ്', categories:'വിഭാഗങ്ങൾ', amount:'തുക', date:'തീയതി', target:'ലക്ഷ്യം', saved:'സമ്പാദ്യം'},
+    days:['തി','ചൊ','ബു','വ്യാ','വെ','ശ','ഞാ']},
+  rajasthan: {name:'Rajasthan', art:'Hawa Mahal & bandhani', description:'Jaipur pink, cobalt and marigold', look:'folk', icons:'tamil', lang:'hi', bar:'#1c3873', swatches:['#1c3873','#b52a5e','#f7b733'],
+    titles:{home:'घर', inbox:'खर्चे', coach:'सलाह', recap:'महीने का हिसाब', history:'बही खाता', settings:'सेटिंग्स'},
+    words:{weekly:'साप्ताहिक खर्च', spending:'खर्च', categories:'श्रेणियाँ', amount:'राशि', date:'तारीख', target:'लक्ष्य', saved:'बचत'},
+    days:['सो','मं','बु','गु','शु','श','र'], stickers:{mark:'motif-mark', cover:'landmark', host:'host', goal:'pot', ledger:'ledger', postbox:'postbox'}},
+  punjab: {name:'Punjab', art:'Dhol & phulkari', description:'Mustard fields, green and magenta', look:'folk', icons:'tamil', lang:'pa', bar:'#1d4a33', swatches:['#1d4a33','#c22a62','#f5c02f'],
+    titles:{home:'ਘਰ', inbox:'ਖ਼ਰਚੇ', coach:'ਸਲਾਹ', recap:'ਮਹੀਨੇ ਦਾ ਹਿਸਾਬ', history:'ਰਿਕਾਰਡ', settings:'ਸੈਟਿੰਗਾਂ'},
+    words:{weekly:'ਹਫ਼ਤੇ ਦਾ ਖ਼ਰਚ', spending:'ਖ਼ਰਚ', categories:'ਸ਼੍ਰੇਣੀਆਂ', amount:'ਰਕਮ', date:'ਤਾਰੀਖ਼', target:'ਟੀਚਾ', saved:'ਬੱਚਤ'},
+    days:['ਸੋ','ਮੰ','ਬੁੱ','ਵੀ','ਸ਼ੁੱ','ਸ਼','ਐ'], stickers:{mark:'motif-mark', cover:'landmark', host:'host', goal:'pot', ledger:'ledger', postbox:'postbox'}},
+  bengal: {name:'West Bengal', art:'Howrah & alpona', description:'White and red, with river teal', look:'folk', icons:'tamil', lang:'bn', bar:'#12464f', swatches:['#12464f','#b8262a','#f3bf3f'],
+    titles:{home:'বাড়ি', inbox:'খরচ', coach:'পরামর্শ', recap:'মাসের হিসাব', history:'লেনদেন', settings:'সেটিংস'},
+    words:{weekly:'সাপ্তাহিক খরচ', spending:'খরচ', categories:'বিভাগ', amount:'পরিমাণ', date:'তারিখ', target:'লক্ষ্য', saved:'সঞ্চয়'},
+    days:['সো','ম','বু','বৃ','শু','শ','র'], stickers:{mark:'motif-mark', cover:'landmark', host:'host', goal:'pot', ledger:'ledger', postbox:'postbox'}},
+  maharashtra: {name:'Maharashtra', art:'Warli & Paithani', description:'Paithani purple, red earth and gold', look:'folk', icons:'tamil', lang:'mr', bar:'#40204f', swatches:['#40204f','#a5432a','#f3bf3f'],
+    titles:{home:'घर', inbox:'खर्च', coach:'सल्ला', recap:'महिन्याचा हिशोब', history:'नोंदी', settings:'सेटिंग्ज'},
+    words:{weekly:'आठवड्याचा खर्च', spending:'खर्च', categories:'प्रकार', amount:'रक्कम', date:'तारीख', target:'लक्ष्य', saved:'बचत'},
+    days:['सो','मं','बु','गु','शु','श','र'], stickers:{mark:'motif-mark', cover:'landmark', host:'host', goal:'pot', ledger:'ledger', postbox:'postbox'}},
+  neutral: {name:'Neutral', art:'Minimal', description:'Quiet, unadorned surfaces', bar:'#22384f', swatches:['#22384f','#2c5d8f','#dfe8f1']}
+};
+const sticker = (theme, role) => `assets/${theme}/stickers/${themes[theme].stickers[role]}.svg`;
+const key = 'pocketpilot-demo-v1';
+const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+const money = paise => '₹' + (paise / 100).toLocaleString('en-IN', {maximumFractionDigits:2});
+const amountToPaise = value => Math.round(Number(value) * 100);
+const today = () => new Date().toLocaleDateString('en-CA');
+const dateKey = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
+const dateLabel = value => new Date(value + 'T12:00:00').toLocaleDateString('en-IN', {day:'numeric', month:'short'});
+function weekInfo() {
+  const start = new Date();
+  start.setHours(12,0,0,0);
+  start.setDate(start.getDate() - (start.getDay()+6)%7);
+  const days = Array.from({length:7}, (_,index) => {
+    const day = new Date(start); day.setDate(start.getDate()+index); return dateKey(day);
+  });
+  return {days, start:days[0], end:days[6], remaining:Math.max(1, 7 - (new Date().getDay()+6)%7)};
+}
+function seed() {
+  const day = dateKey(new Date());
+  return {
+    profile:{name:'Aarav', aim:'New headphones', target:150000, saved:64000, income:250000, reserve:50000},
+    theme:'tamil', setup:false, demo:true,
+    expenses:[
+      {id:'e1', merchant:'Campus Canteen', amount:8500, category:'food', date:day},
+      {id:'e2', merchant:'Chai & Snacks', amount:12000, category:'food', date:day},
+      {id:'e3', merchant:'Metro Pass', amount:18000, category:'transport', date:day},
+      {id:'e4', merchant:'Book Corner', amount:9000, category:'shopping', date:day},
+      {id:'e5', merchant:'Cafe Junction', amount:20000, category:'food', date:day}
+    ], pending:[]
+  };
+}
+function readState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key));
+    return saved?.profile && Array.isArray(saved.expenses) && Array.isArray(saved.pending) ? saved : seed();
+  } catch { return seed(); }
+}
+let state = readState();
+function addDemoMonthHistory() {
+  if (!state.demo || state.demoMonthHistory) return;
+  const currentMonth = dateKey(new Date()).slice(0,7);
+  const weekStart = weekInfo().start;
+  const samples = [
+    ['Metro Pass',12000,'transport'], ['Campus Canteen',9500,'food'],
+    ['Book Corner',24000,'shopping'], ['Chai & Snacks',6500,'food'],
+    ['Cafe Junction',14500,'food'], ['Metro Pass',18000,'transport'],
+    ['Stationery Shop',11000,'shopping']
+  ];
+  samples.forEach(([merchant,amount,category],index) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (index*2+2));
+    const day = dateKey(date);
+    if (day.startsWith(currentMonth) && day < weekStart) {
+      state.expenses.push({id:'demo-month-'+index,merchant,amount,category,date:day});
+    }
+  });
+  state.demoMonthHistory = true;
+}
+addDemoMonthHistory();
+let view = state.setup ? 'home' : 'welcome';
+let welcomeStep = 0;
+let draft = {...state.profile, name:state.setup ? state.profile.name : '', aim:state.setup ? state.profile.aim : '', theme:state.theme};
+let lastAction = null;
+let filter = 'all';
+let search = '';
+let scenario = '';
+let recapMonth = dateKey(new Date()).slice(0,7);
+let apiKey = '';
+const aiProviders = {
+  groq: {name:'Groq', model:'openai/gpt-oss-20b', note:'Groq has a free plan with daily limits. Accounts are for people aged 18 or over, so ask a parent or guardian if you are younger.'},
+  openai: {name:'OpenAI', model:'gpt-4.1-mini', note:'OpenAI bills API usage to your account.'}
+};
+let aiProvider = 'groq';
+let apiModel = aiProviders[aiProvider].model;
+const recaps = new Map();
+let recapLoading = '';
+let recapError = '';
+let coachResult = null;
+let coachSnapshotKey = '';
+let coachError = '';
+let coachLoading = false;
+let coachRequest = 0;
+let swipeBusy = false;
+let toastTimer;
+const app = document.getElementById('app');
+const dialog = document.getElementById('dialog');
+function persist() {
+  recaps.clear();
+  resetAICoach();
+  try { localStorage.setItem(key, JSON.stringify(state)); } catch { toast('Changes could not be saved on this device.'); }
+}
+function toast(message, undo = false) {
+  const element = document.getElementById('toast');
+  element.innerHTML = `${escapeText(message)}${undo ? '<button data-action="undo">Undo</button>' : ''}`;
+  element.classList.add('visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => element.classList.remove('visible'), 6500);
+}
+function weekExpenses() {
+  const week = weekInfo();
+  return state.expenses.filter(item => item.date >= week.start && item.date <= week.end);
+}
+function newestExpenses() {
+  return [...state.expenses].reverse().sort((first,second) => second.date.localeCompare(first.date));
+}
+function totals() {
+  const spent = weekExpenses().reduce((sum,item) => sum + item.amount,0);
+  return {spent, available:state.profile.income - state.profile.reserve - spent};
+}
+function category(id) { return categories.find(item => item.id === id) || categories[3]; }
+function suggest(merchant) {
+  const previous = state.expenses.find(item => item.merchant.toLowerCase() === merchant.toLowerCase());
+  if (previous) return previous.category;
+  if (/cafe|café|canteen|food|chai|snack|lunch|restaurant|tea|coffee/i.test(merchant)) return 'food';
+  if (/metro|bus|train|auto|ride|fuel|transport/i.test(merchant)) return 'transport';
+  if (/book|shop|store|clothes|mall/i.test(merchant)) return 'shopping';
+  return 'other';
+}
+function rosette(kind = 'tamil', className = '') {
+  if (kind === 'neutral') return '';
+  const petals = Array.from({length:12}, (_,index) => {
+    const rotation = index * 30;
+    return kind === 'tamil'
+      ? `<g transform="rotate(${rotation} 120 120)"><path d="M120 120 99 96 99 66 120 43 141 66 141 96 120 120Z"/><path d="M120 104 108 88 108 70 120 56 132 70 132 88 120 104Z"/></g>`
+      : `<g transform="rotate(${rotation} 120 120)"><path d="M120 118 C89 100 90 62 120 34 C150 62 151 100 120 118Z"/><path d="M120 106 Q109 78 120 49 Q132 78 120 106 M120 83 l-12 -12 M120 91 l14 -15"/></g>`;
+  }).join('');
+  const dots = Array.from({length:36}, (_,index) => {
+    const angle = index * Math.PI/18;
+    return `<circle cx="${120+104*Math.cos(angle)}" cy="${120+104*Math.sin(angle)}" r="1.6"/>`;
+  }).join('');
+  return `<svg class="rosette ${className}" viewBox="0 0 240 240" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="120" cy="120" r="112"/><circle cx="120" cy="120" r="96"/>${dots}${petals}<circle cx="120" cy="120" r="13"/><circle cx="120" cy="120" r="6"/></svg>`;
+}
+function brand() {
+  const theme = document.documentElement.dataset.theme;
+  const mark = themes[theme]?.stickers ? `<img src="${sticker(theme,'mark')}" alt="">` : theme === 'kerala' ? '<img src="assets/kerala/art/pookalam.svg" alt="">' : rosette('tamil');
+  return `<div class="brand"><span class="brand-mark">${mark}</span><span>PocketPilot<small>Student budget studio</small></span></div>`;
+}
+function themeChoices(selected, action) {
+  const cover = id => themes[id].stickers ? `<img src="${sticker(id,'cover')}" alt="">` : id === 'kerala' ? '<img src="assets/kerala/art/pookalam.svg" alt="">' : '<span class="neutral-art"></span>';
+  return `<div class="theme-choices" role="group" aria-label="Visual theme">${Object.entries(themes).map(([id,theme]) => `<button type="button" class="theme-choice ${selected === id ? 'selected' : ''}" data-action="${action}" data-id="${id}" aria-pressed="${selected === id}">
+    <span class="theme-art ${id}" style="--tile:${theme.bar}">${cover(id)}<span class="theme-check">${standardIcon('check',14)}</span></span>
+    <span class="theme-name">${theme.name}</span><small>${theme.art}</small><span class="swatches" aria-hidden="true">${theme.swatches.map(color => `<i style="background:${color}"></i>`).join('')}</span></button>`).join('')}</div>`;
+}
+function welcomeArt() {
+  if (draft.theme === 'kerala') return '<img class="heritage-collage editorial-hero" src="assets/kerala/art/heritage-collage.svg" alt="">';
+  return themes[draft.theme].stickers
+    ? `<img class="heritage-collage editorial-hero" src="assets/${draft.theme}/town/welcome.svg" alt="">` : rosette('tamil');
+}
+function balanceArt(theme) {
+  if (theme === 'kerala') return '<img class="everyday-pattern editorial-dashboard" src="assets/kerala/art/dashboard-collage.svg?v=3" alt="">';
+  return themes[theme].stickers
+    ? `<img class="everyday-pattern editorial-dashboard" src="assets/${theme}/town/balance.svg" alt="">` : rosette(theme);
+}
+function goalArt(theme) {
+  if (theme === 'kerala') return '<img src="assets/kerala/art/pookalam.svg?v=3" alt="">';
+  return themes[theme].stickers ? `<img src="${sticker(theme,'goal')}" alt="">` : rosette(theme);
+}
+function reportArt(name, className = 'report-art') {
+  if (state.theme === 'kerala' && name === 'empty-ledger') return `<img class="${className}" src="assets/kerala/art/empty-ledger.svg" alt="" aria-hidden="true">`;
+  return themes[state.theme].stickers ? `<img class="${className}" src="${sticker(state.theme,'ledger')}" alt="" aria-hidden="true">` : '';
+}
+function coachMark(size) {
+  return themes[state.theme].stickers
+    ? `<img class="coach-doll" src="${sticker(state.theme,'host')}" alt="" aria-hidden="true">`
+    : `<span class="coach-icon">${icon('spark',size)}</span>`;
+}
+function pageHeading(scene, title, description, actions = '') {
+  const {titles, lang, look} = themes[state.theme];
+  const art = look === 'folk' ? `assets/${state.theme}/town/scene-${scene}.svg` : `assets/${state.theme}/scenes/scene-${scene}.svg?v=3`;
+  return `<section class="page-heading ${titles ? 'scene-heading' : ''}">
+    ${titles ? `<img class="scene-art" src="${art}" alt="" aria-hidden="true">` : ''}
+    <div class="scene-copy"><div class="scene-text">${titles ? `<span class="${look === 'folk' ? 'region-caption' : 'kerala-caption'}" lang="${lang}">${titles[scene]}</span>` : ''}<h1>${escapeText(title)}</h1><p>${escapeText(description)}</p></div>
+    ${actions ? `<div class="scene-actions">${actions}</div>` : ''}</div></section>`;
+}
+function regionLabel(word) {
+  const {words, lang} = themes[document.documentElement.dataset.theme] || {};
+  return words ? `<span class="region-label" lang="${lang}">${words[word]}</span>` : '';
+}
+function welcome() {
+  const steps = ['Your name','Your goal','Your theme'];
+  let fields = '';
+  if (welcomeStep === 0) fields = `<label>Your name<input name="name" maxlength="40" required value="${escapeText(draft.name)}" placeholder="Your first name"></label><p class="field-hint">A nickname works too.</p>`;
+  if (welcomeStep === 1) fields = `<label>What are you saving for?<input name="aim" maxlength="60" required value="${escapeText(draft.aim)}"></label><div class="form-row"><label>Goal amount (₹)<input name="target" type="number" min="1" step="0.01" required value="${draft.target/100}"></label><label>Saved so far (₹)<input name="saved" type="number" min="0" step="0.01" required value="${draft.saved/100}"></label></div><div class="form-row"><label>Weekly money (₹)<input name="income" type="number" min="0" step="0.01" required value="${draft.income/100}"></label><label>Weekly savings reserve (₹)<input name="reserve" type="number" min="0" step="0.01" required value="${draft.reserve/100}"></label></div>`;
+  if (welcomeStep === 2) fields = themeChoices(draft.theme,'draft-theme');
+  app.innerHTML = `<div class="welcome-shell"><aside class="welcome-art">${brand()}<div class="welcome-illustration">${welcomeArt()}</div><div class="welcome-caption"><h1>Make room for<br>your goals.</h1><p>A student budget companion for everyday payments and weekly savings.</p></div></aside><main class="welcome-form"><div class="setup-inner"><div class="step-track">${steps.map((step,index) => `<span class="${index <= welcomeStep ? 'active' : ''}"><i></i>${step}</span>`).join('')}</div><h2>${['What should we call you?','Set your savings goal','Choose your theme'][welcomeStep]}</h2><p class="intro">${['Your name personalizes your dashboard.','Set a weekly budget and a goal to work toward.','You can switch themes anytime in settings.'][welcomeStep]}</p><form id="setup-form">${fields}<div class="form-actions">${welcomeStep ? '<button type="button" class="secondary" data-action="setup-back">Back</button>' : ''}<button class="primary" type="submit">${welcomeStep === 2 ? 'Create my budget' : 'Continue'} ${icon('arrow',18)}</button></div></form><button class="text-button explore" data-action="explore">Explore the sample dashboard</button></div></main></div>`;
+}
+const navItems = [
+  ['home','Home','home'],['inbox','Inbox','inbox'],['coach','Coach','coach'],['recap','Recap','recap'],['history','History','history']
+];
+function navButton([id,label,shape]) {
+  return `<button class="nav-item ${view === id ? 'current' : ''}" data-action="navigate" data-id="${id}" ${view === id ? 'aria-current="page"' : ''}>${icon(shape)}<span>${label}</span>${id === 'inbox' && state.pending.length ? `<b class="count">${state.pending.length}</b>` : ''}</button>`;
+}
+function sidebar() {
+  return `<aside class="sidebar">${brand()}<nav class="side-nav" aria-label="Main navigation">${navItems.map(navButton).join('')}</nav><div class="side-bottom"><button class="nav-item ${view === 'settings' ? 'current' : ''}" data-action="navigate" data-id="settings">${icon('settings')}<span>Settings</span></button><div class="profile"><span class="avatar">${escapeText(state.profile.name.slice(0,1).toUpperCase())}</span><span><strong>${escapeText(state.profile.name)}</strong><small>${state.demo ? 'Sample profile' : 'Student profile'}</small></span></div></div></aside>`;
+}
+function topbar() {
+  const labels = {home:'Dashboard', inbox:'Expense inbox', coach:'Budget coach', recap:'Monthly recap', history:'Transaction history', settings:'Settings'};
+  return `<header class="topbar"><div class="breadcrumb">PocketPilot <span>/</span> <strong>${labels[view]}</strong></div><div class="top-actions"><button class="outline-button" data-action="pick-theme" aria-haspopup="dialog" aria-label="Change theme. Current theme: ${themes[state.theme].name}">${icon('palette',18)}<span>${themes[state.theme].name}</span>${icon('chevron',15)}</button><button class="icon-button mobile-settings" data-action="navigate" data-id="settings" aria-label="Settings">${icon('settings')}</button></div></header>`;
+}
+function expenseRow(item) {
+  const cat = category(item.category);
+  return `<button class="expense-row" data-action="edit-expense" data-id="${escapeText(item.id)}"><span class="category-icon ${cat.id}">${icon(cat.icon)}</span><span class="expense-info"><strong>${escapeText(item.merchant)}</strong><small>${cat.name} · ${dateLabel(item.date)}</small></span><b>−${money(item.amount)}</b></button>`;
+}
+function weeklySnapshot() {
+  const week = weekInfo();
+  const elapsed = 8 - week.remaining;
+  const currentDays = week.days.slice(0,elapsed);
+  const previousDays = currentDays.map(day => {
+    const date = new Date(day + 'T12:00:00');
+    date.setDate(date.getDate()-7);
+    return dateKey(date);
+  });
+  function summarize(days) {
+    const entries = state.expenses.filter(item => days.includes(item.date));
+    const rupees = items => items.reduce((sum,item) => sum + item.amount,0) / 100;
+    return {
+      totalRupees:rupees(entries), expenseCount:entries.length,
+      categories:categories.map(cat => {
+        const items = entries.filter(item => item.category === cat.id);
+        return {name:cat.name, rupees:rupees(items), count:items.length};
+      }),
+      daily:days.map(day => {
+        const items = entries.filter(item => item.date === day);
+        return {rupees:rupees(items), count:items.length};
+      })
+    };
+  }
+  const current = summarize(currentDays);
+  const allowance = (state.profile.income - state.profile.reserve) / 100;
+  return {daysElapsed:elapsed, daysRemaining:week.remaining, weeklyAllowanceRupees:allowance,
+    availableRupees:Math.round((allowance-current.totalRupees)*100)/100,
+    current, previousComparable:summarize(previousDays)};
+}
+function insight(snapshot = weeklySnapshot()) {
+  const {current, availableRupees} = snapshot;
+  if (!current.expenseCount) return 'Log a few expenses to start seeing your weekly spending habits.';
+  if (availableRupees < 0) return 'Your recorded spending is above the weekly allowance. Review upcoming purchases and adjust your plan.';
+  const frequent = [...current.categories].sort((a,b) => b.count-a.count || b.rupees-a.rupees)[0];
+  const largest = [...current.categories].sort((a,b) => b.rupees-a.rupees)[0];
+  if (frequent.count >= 2 && frequent.name !== largest.name)
+    return `${frequent.name} is your most frequent category (${frequent.count} expenses). ${largest.name} accounts for the most spending.`;
+  return `${largest.name} is your largest category so far this week at ${money(Math.round(largest.rupees*100))}.`;
+}
+const rupees = value => money(Math.round(value*100));
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`;
+// Travel is often fixed, so suggest trimming another category first.
+const trimmable = list => {
+  const spent = list.filter(item => item.value > 0).sort((a,b) => b.value-a.value);
+  return spent.find(item => item.name !== 'Transport') || spent[0];
+};
+function localCoach(snapshot) {
+  const {current, previousComparable:previous, availableRupees:available, daysElapsed, daysRemaining} = snapshot;
+  if (!current.expenseCount) return null;
+  const top = [...current.categories].sort((a,b) => b.rupees-a.rupees)[0];
+  const share = Math.round(top.rupees/current.totalRupees*100);
+  const peak = current.daily.reduce((best,day,index) => day.rupees > current.daily[best].rupees ? index : best,0);
+  const dayName = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][peak];
+  const observation = `${top.name} makes up ${share}% of this week’s spending, across ${plural(top.count,'purchase')}.`
+    + (daysElapsed > 1 ? ` ${dayName} was your biggest day at ${rupees(current.daily[peak].rupees)}.` : '');
+
+  let comparison = 'Nothing was recorded for the same days last week, so there is no comparison yet.';
+  if (previous.expenseCount) {
+    const change = current.categories.map((cat,index) => ({name:cat.name, value:cat.rupees-previous.categories[index].rupees}))
+      .sort((a,b) => Math.abs(b.value)-Math.abs(a.value))[0];
+    comparison = Math.abs(change.value) < .01 ? 'Every category matches the same days last week.'
+      : `${change.name} changed the most: ${rupees(Math.abs(change.value))} ${change.value > 0 ? 'more' : 'less'} than the same days last week.`;
+  }
+
+  const daily = Math.max(0,available)/daysRemaining;
+  const days = daysRemaining === 1 ? 'today' : `a day for the next ${daysRemaining} days (including today)`;
+  const target = trimmable(current.categories.map(cat => ({...cat, value:cat.rupees})));
+  let action;
+  if (available < 0) action = `You are ${rupees(-available)} over your weekly allowance. Hold off on non-essential purchases until Monday.`;
+  else if (available === 0) action = 'You have used all of this week’s allowance. Hold off on non-essential purchases until Monday.';
+  else if (current.totalRupees/daysElapsed > daily)
+    action = `Keep to about ${rupees(Math.floor(daily))} ${days}. Skipping one ${target.name === 'Other' ? 'purchase in Other' : target.name + ' purchase'} would save about ${rupees(Math.round(target.rupees/target.count))}.`;
+  else action = `You are on track. Up to ${rupees(Math.floor(daily))} ${days} keeps your savings reserve safe.`;
+
+  const limitation = daysElapsed === 1 ? 'The week has just started, so this may change quickly.'
+    : current.expenseCount < 5 ? `Based on only ${plural(current.expenseCount,'recorded expense')}.` : '';
+  return {observation, comparison, action, limitation};
+}
+function localRecap(month) {
+  const summary = monthSummary(month);
+  if (!summary.count) return '';
+  const sum = values => values.reduce((total,value) => total+value,0);
+  const current = month === dateKey(new Date()).slice(0,7);
+  const top = [...summary.byCategory].sort((a,b) => b.amount-a.amount)[0];
+  const peak = summary.daily.indexOf(Math.max(...summary.daily));
+  const lines = [`You spent ${money(summary.total)} across ${plural(summary.count,'expense')}. ${top.name} was the largest category at ${Math.round(top.amount/summary.total*100)}%.`,
+    `Your biggest day was ${dateLabel(month + '-' + String(peak+1).padStart(2,'0'))}, at ${money(summary.daily[peak])}.`];
+  const [year,number] = month.split('-').map(Number);
+  const earlier = monthSummary(dateKey(new Date(year,number-2,1)).slice(0,7));
+  // Compare a month in progress with the same days of the month before.
+  const before = sum(current ? earlier.daily.slice(0,summary.elapsed) : earlier.daily);
+  if (before) {
+    const change = summary.total-before, period = current ? 'the same days last month' : 'the month before';
+    lines.push(change ? `That is ${money(Math.abs(change))} ${change > 0 ? 'more' : 'less'} than ${period}.` : `That matches ${period}.`);
+  }
+  const target = trimmable(summary.byCategory.map(cat => ({...cat, value:cat.amount})));
+  const saving = Math.round(target.amount/1000)*100;
+  if (saving) lines.push(`Next step: trimming ${target.name} by 10% would ${current ? 'have freed' : 'free'} about ${money(saving)}${current ? ' so far' : ' in a similar month'}.`);
+  return lines.join('\n\n');
+}
+function resultTag(generated) {
+  return `<span class="suggested">${generated ? 'AI · ' + aiProviders[aiProvider].name : 'Built-in · works offline'}</span>`;
+}
+function resetAICoach() {
+  coachRequest++;
+  coachResult = null; coachSnapshotKey = ''; coachError = ''; coachLoading = false;
+}
+function chart() {
+  const week = weekInfo();
+  const values = week.days.map(day => weekExpenses().filter(item => item.date === day).reduce((sum,item) => sum+item.amount,0));
+  const max = Math.max(...values, 10000);
+  const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+  const {lang, days:labels = ['M','T','W','T','F','S','S']} = themes[state.theme];
+  return `<div class="chart" role="img" aria-label="Daily spending this week: ${values.map((value,index) => days[index] + ' ' + money(value)).join(', ')}">${values.map((value,index) => `<div class="chart-column"><span class="bar-space">${value ? `<b class="bar-value">${money(Math.round(value/100)*100)}</b><i class="${week.days[index] === dateKey(new Date()) ? 'today' : ''}" style="height:${value/max*86}%"></i>` : ''}</span><small ${lang ? `lang="${lang}"` : ''}>${labels[index]}</small></div>`).join('')}</div>`;
+}
+function home() {
+  const {spent, available} = totals();
+  const week = weekInfo();
+  const budget = spent + available;
+  const used = budget > 0 ? Math.round(spent/budget*100) : spent ? 100 : 0;
+  const progress = Math.min(100, state.profile.saved / Math.max(1,state.profile.target)*100);
+  const recent = newestExpenses().slice(0,4);
+  return `${pageHeading('home', `Hi, ${state.profile.name}.`, 'Here’s your budget at a glance.',
+    `<span class="date-chip">${icon('calendar',17)} ${dateLabel(week.start)} – ${dateLabel(week.end)}</span>`)}
+    ${state.demo ? '<div class="demo-notice"><span>Sample data is active.</span><button data-action="setup">Set up my own budget →</button></div>' : ''}
+    <div class="hero-grid"><section class="balance-panel"><div class="balance-art">${balanceArt(state.theme)}</div><div class="balance-content"><div class="panel-label">${icon('wallet',18)} Available to spend</div><div class="balance-amount">${money(available)}</div><p>${money(Math.round(Math.max(0,available)/week.remaining))} per day · ${week.remaining} days left</p><div class="budget-meter ${available < 0 ? 'over' : ''}"><span class="meter-track"><i style="width:${Math.min(100,used)}%"></i></span><small>${available < 0 ? `${money(-available)} over this week’s ${money(budget)}` : `${used}% of ${money(budget)} spent`}</small></div><button class="light-button" data-action="add-expense">${icon('plus',17)} Add expense</button></div></section>
+    <section class="goal-panel"><div class="panel-label">${icon('target',19)} Savings goal</div><h2>${escapeText(state.profile.aim)}</h2><div class="goal-art">${goalArt(state.theme)}</div><div class="progress-track"><i style="width:${progress}%"></i></div><div class="goal-numbers"><strong>${money(state.profile.saved)}</strong><span>of ${money(state.profile.target)}</span></div><button class="link-button" data-action="edit-goal">Edit goal ${icon('arrow',15)}</button></section></div>
+    <div class="lower-grid"><section class="section-panel"><div class="section-heading"><div><h2>Weekly spending ${regionLabel('weekly')}</h2><p>${money(spent)} spent this week</p></div></div>${chart()}</section>
+    <section class="section-panel activity"><div class="section-heading"><div><h2>Recent expenses</h2><p>Your latest transactions</p></div><button class="link-button" data-action="navigate" data-id="history">View all ${icon('arrow',15)}</button></div>${recent.length ? recent.map(expenseRow).join('') : '<p class="empty">No expenses yet. Add one to get started.</p>'}</section></div>
+    <section class="coach-strip">${coachMark(23)}<div><h2>Weekly coach note</h2><p>${insight()}</p></div><button class="outline-button" data-action="navigate" data-id="coach">Open coach ${icon('arrow',16)}</button></section>`;
+}
+function inbox() {
+  const item = state.pending[0];
+  const suggested = category(item?.suggested);
+  return `${pageHeading('inbox', 'Expense inbox', 'Review incoming payments and choose a category.',
+    `<button class="outline-button" data-action="simulate">${icon('phone',18)} Simulate UPI</button>`)}
+    ${item ? `<div class="inbox-layout"><div class="swipe-area"><div class="pending-label">${state.pending.length} awaiting review</div>
+      <div class="card-stack"><div class="swipe-card payment-card payment-${suggested.id}" id="swipe-card" tabindex="0" aria-label="Expense card. Use arrow keys to choose a category.">
+        <span class="payment-card-mark" aria-hidden="true">UPI</span>
+        <span class="category-icon ${suggested.id}">${icon(suggested.icon,24)}</span>
+        <div class="swipe-amount">${money(item.amount)}</div><h2>${escapeText(item.merchant)}</h2>
+        <p>Simulated UPI · ${dateLabel(item.date)}</p><div class="suggested">Suggested · ${suggested.name}</div>
+      </div></div><p class="swipe-hint">Drag the card left, right or up. Use a button for Other.</p></div>
+      <div class="category-picker"><h2>Choose a category</h2><p>Each choice saves this expense.</p>${categories.map(cat => `<button class="pick-row ${cat.id === suggested.id ? 'suggested-pick' : ''}" data-action="classify" data-id="${cat.id}"><span class="category-icon ${cat.id}">${icon(cat.icon)}</span><strong>${cat.name}</strong>${cat.id === suggested.id ? '<em>Suggested</em>' : ''}<small>${cat.gesture}</small></button>`).join('')}</div></div>`
+    : `<div class="empty-panel">${themes[state.theme].stickers ? `<img class="empty-art" src="${sticker(state.theme,'postbox')}" alt="">` : state.theme === 'kerala' ? '<img class="empty-art" src="assets/kerala/art/nilavilakku.svg" alt="">' : icon('inbox',34)}<h2>Your inbox is clear</h2><p>Simulate a payment to try the swipe sorter.</p><button class="primary" data-action="simulate">${icon('plus',17)} Simulate UPI payment</button></div>`}
+    <p class="footnote">Android · Enable notification capture in Settings. Simulated payments are available for testing.</p>`;
+}
+function coach() {
+  const {available} = totals();
+  const cost = amountToPaise(scenario);
+  const snapshot = weeklySnapshot();
+  const {current, previousComparable} = snapshot;
+  const generated = coachSnapshotKey === JSON.stringify(snapshot) ? coachResult : null;
+  const result = generated || localCoach(snapshot);
+  const difference = Math.round((current.totalRupees-previousComparable.totalRupees)*100);
+  const comparison = previousComparable.expenseCount
+    ? difference === 0 ? 'The recorded total matches the same days last week.'
+      : `${money(Math.abs(difference))} ${difference > 0 ? 'more' : 'less'} than the same days last week.`
+    : 'No expenses recorded for the comparable days last week.';
+  return `${pageHeading('coach', 'Budget coach', 'Explore your spending and plan a purchase.')}
+    <section class="coach-feature">${coachMark(24)}<div><h2>This week’s insight</h2><p>${insight(snapshot)}</p></div></section>
+    <div class="recap-grid weekly-coach-grid">
+      <section class="section-panel"><div class="section-heading"><div><h2>Weekly spending habits ${regionLabel('weekly')}</h2>
+        <p>Monday through today · ${current.expenseCount} recorded expenses</p></div></div>
+        <div class="category-bars">${current.categories.map((cat,index) => {
+          const share = current.totalRupees ? cat.rupees/current.totalRupees*100 : 0;
+          return `<div class="category-bar"><div><span>${cat.name} · ${cat.count} ${cat.count === 1 ? 'purchase' : 'purchases'}</span><strong>${money(Math.round(cat.rupees*100))}</strong></div>
+            <div class="category-track"><i class="${categories[index].id}" style="--share:${share}%;--delay:${index*70}ms"></i></div></div>`;
+        }).join('')}</div>
+        <p class="weekly-comparison">${comparison}</p>
+      </section>
+      <section class="section-panel ai-recap"><span class="coach-icon">${icon('spark',22)}</span><h2>Your weekly coaching</h2>
+        <p>A pattern, a comparison and one practical step from your recorded spending.</p>
+        ${result ? `${resultTag(generated)}<div class="generated-recap coach-result" aria-live="polite">
+          <h3>Spending pattern</h3><p>${escapeText(result.observation)}</p>
+          <h3>Weekly comparison</h3><p>${escapeText(result.comparison)}</p>
+          <h3>One next step</h3><p>${escapeText(result.action)}</p>
+          ${result.limitation ? `<p class="coach-limitation">${escapeText(result.limitation)}</p>` : ''}
+        </div>` : ''}
+        ${coachError ? `<p class="error-message" role="alert">${escapeText(coachError)} The built-in coach still works.</p>` : ''}
+        ${apiKey ? `<button class="primary" data-action="generate-coach" ${coachLoading || !current.expenseCount ? 'disabled' : ''}>${coachLoading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>`
+          : '<button class="outline-button" data-action="navigate" data-id="settings">Add optional AI</button>'}
+        ${!current.expenseCount ? '<small>Record an expense this week to see coaching.</small>' : ''}
+        ${apiKey ? `<small>Using AI sends category totals, counts, daily amounts and your weekly allowance to ${aiProviders[aiProvider].name}. Names and merchants are excluded.</small>` : ''}
+      </section>
+    </div>
+    <section class="section-panel simulator"><h2>Can I afford it?</h2><p>Preview a purchase against your available weekly allowance.</p><form id="scenario-form"><label><span>Purchase amount (₹) ${regionLabel('amount')}</span><input name="cost" type="number" min="0.01" step="0.01" required value="${escapeText(scenario)}" placeholder="e.g. 600"></label><button class="primary">Calculate impact ${icon('arrow',17)}</button></form>
+    ${scenario && cost > 0 ? `<div class="scenario-result"><h3>${available-cost >= 0 ? 'Within your allowance' : 'Above your allowance'}</h3><p>After ${money(cost)}, you would have <strong>${money(available-cost)}</strong> available this week. ${available-cost < 0 ? 'Consider delaying the purchase or adjusting your plan.' : 'Your planned savings reserve stays included.'}</p></div>` : ''}</section>
+    <p class="footnote">The built-in coach and affordability calculator work on this device. AI runs only when you request it.</p>`;
+}
+function monthSummary(month) {
+  const entries = state.expenses.filter(item => item.date.startsWith(month));
+  const total = entries.reduce((sum,item) => sum + item.amount,0);
+  const byCategory = categories.map(cat => ({
+    ...cat, amount:entries.filter(item => item.category === cat.id).reduce((sum,item) => sum+item.amount,0)
+  }));
+  const [year, monthNumber] = month.split('-').map(Number);
+  const dayCount = new Date(year,monthNumber,0).getDate();
+  const currentMonth = dateKey(new Date()).slice(0,7);
+  const elapsed = month === currentMonth ? new Date().getDate() : dayCount;
+  const daily = Array.from({length:dayCount}, (_,index) =>
+    entries.filter(item => Number(item.date.slice(-2)) === index+1).reduce((sum,item) => sum+item.amount,0)
+  );
+  return {total, count:entries.length, byCategory, daily, elapsed};
+}
+function monthlyChart(summary) {
+  const {daily, elapsed} = summary;
+  const left = 65, right = 696, top = 18, bottom = 172;
+  const max = Math.max(10000,...daily);
+  const x = day => left + day / (daily.length-1) * (right-left);
+  const y = value => bottom - value/max * (bottom-top);
+  const points = daily.slice(0,elapsed).map((value,index) => [x(index),y(value)]);
+  const line = points.map(([horizontal,vertical],index) => `${index ? 'L' : 'M'}${horizontal.toFixed(1)} ${vertical.toFixed(1)}`).join(' ');
+  const area = `${line} L${points.at(-1)[0]} ${bottom} L${left} ${bottom} Z`;
+  const grid = [0,.5,1].map(fraction => `<g><line x1="${left}" x2="${right}" y1="${y(max*fraction)}" y2="${y(max*fraction)}"/><text x="${left-8}" y="${y(max*fraction)+4}" text-anchor="end">${money(Math.round(max*fraction))}</text></g>`).join('');
+  const ticks = [...new Set([0,6,13,20,daily.length-1])].filter(day => day < daily.length)
+    .map(day => `<text x="${x(day)}" y="197" text-anchor="middle">${day+1}</text>`).join('');
+  const dots = points.filter((_,index) => daily[index] > 0).map(([horizontal,vertical]) => themes[state.theme].lang
+    ? `<path class="chart-dot" d="M${horizontal} ${vertical-5} l5 5 -5 5 -5-5Z"/>`
+    : `<circle class="chart-dot" cx="${horizontal}" cy="${vertical}" r="3.5"/>`).join('');
+  const woven = state.theme === 'kerala'
+    ? `<defs><pattern id="chart-weave" width="14" height="10" patternUnits="userSpaceOnUse"><path d="M0 2 H14 M0 8 H14 M4 5 l3 -2 3 2 -3 2Z" fill="none" stroke="#b28b50" stroke-width="1" opacity=".45"/></pattern></defs><path class="chart-weave-area" d="${area}"/><path class="chart-underlay" d="${line}"/>`
+    : themes[state.theme].look === 'folk'
+    ? `<defs><pattern id="chart-weave" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0 l10 10 M-5 5 l10 10 M5-5 l10 10" stroke="#b28b50" stroke-width="1" opacity=".35"/></pattern></defs><path class="chart-weave-area" d="${area}"/><path class="chart-underlay" d="${line}"/>`
+    : '';
+  return `<svg class="monthly-chart" viewBox="0 0 720 210" role="img" aria-label="Daily spending for ${monthSummaryLabel(recapMonth)}. Total ${money(summary.total)}."><g class="chart-grid">${grid}</g><path class="chart-area" d="${area}"/>${woven}<path class="chart-line" pathLength="1" d="${line}"/>${dots}<g class="chart-ticks">${ticks}</g></svg>`;
+}
+function monthSummaryLabel(month) {
+  return new Date(month + '-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
+}
+function recap() {
+  const summary = monthSummary(recapMonth);
+  const generated = recaps.get(recapMonth);
+  const text = generated || localRecap(recapMonth);
+  const loading = recapLoading === recapMonth;
+  return `${pageHeading('recap', 'Monthly recap', 'A closer look at your spending this month.',
+    `<label class="month-select">Recap month<input id="recap-month" type="month" value="${recapMonth}" max="${dateKey(new Date()).slice(0,7)}"></label>`)}
+    <div class="recap-overview"><div><span>Total spent</span><strong>${money(summary.total)}</strong></div><div><span>Expenses</span><strong>${summary.count}</strong></div><div><span>Daily average</span><strong>${money(Math.round(summary.total / summary.elapsed))}</strong></div></div>
+    <section class="section-panel recap-trend report-panel"><div class="section-heading"><div><h2>Daily spending ${regionLabel('spending')}</h2><p>${monthSummaryLabel(recapMonth)} · Amount spent each day</p></div></div>
+    ${summary.count ? monthlyChart(summary) : `<div class="report-empty">${reportArt('empty-ledger','report-empty-art')}<p class="empty">No expenses recorded for this month.</p></div>`}</section>
+    <div class="recap-grid"><section class="section-panel"><div class="section-heading"><div><h2>By category ${regionLabel('categories')}</h2><p>Share of monthly spending</p></div></div>
+    <div class="category-bars">${summary.byCategory.map((cat,index) => {
+      const share = summary.total ? cat.amount / summary.total * 100 : 0;
+      return `<div class="category-bar"><div><span>${cat.name}</span><strong>${money(cat.amount)} · ${Math.round(share)}%</strong></div><div class="category-track"><i class="${cat.id}" style="--share:${share}%;--delay:${index*70}ms"></i></div></div>`;
+    }).join('')}</div></section>
+    <section class="section-panel ai-recap"><span class="coach-icon">${icon('spark',22)}</span><h2>Your spending recap</h2>
+    <p>A short summary of the month and one practical suggestion.</p>
+    ${text ? `${resultTag(generated)}<div class="generated-recap" aria-live="polite">${escapeText(text)}</div>` : ''}
+    ${recapError ? `<p class="error-message" role="alert">${escapeText(recapError)} The built-in recap still works.</p>` : ''}
+    ${apiKey ? `<button class="primary" data-action="generate-recap" ${loading || !summary.count ? 'disabled' : ''}>${loading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>` : '<button class="outline-button" data-action="navigate" data-id="settings">Add optional AI</button>'}
+    ${apiKey ? `<small>Using AI sends category totals and daily amounts to ${aiProviders[aiProvider].name}. Your name and merchant names are excluded.</small>` : ''}</section></div>`;
+}
+function historyResults() {
+  const query = search.trim().toLowerCase();
+  const entries = newestExpenses().filter(item => (filter === 'all' || item.category === filter) && (!query || item.merchant.toLowerCase().includes(query)));
+  if (!entries.length) return `<div class="report-empty">${reportArt('empty-ledger','report-empty-art')}<p class="empty">${state.expenses.length ? 'No matching expenses.' : 'No expenses yet. Add one to get started.'}</p>${query || filter !== 'all' ? '<button class="outline-button" data-action="clear-filters">Clear filters</button>' : ''}</div>`;
+  const now = new Date(), yesterday = new Date();
+  yesterday.setDate(now.getDate()-1);
+  const names = {[dateKey(now)]:'Today', [dateKey(yesterday)]:'Yesterday'};
+  const days = [...new Set(entries.map(item => item.date))];
+  const sum = items => items.reduce((total,item) => total + item.amount,0);
+  return `<p class="result-summary">${entries.length} ${entries.length === 1 ? 'expense' : 'expenses'} · ${money(sum(entries))}</p>${days.map(day => {
+    const items = entries.filter(item => item.date === day);
+    return `<section class="day-group"><h3><span>${names[day] ? names[day] + ' · ' : ''}${dateLabel(day)}</span><span>${money(sum(items))}</span></h3>${items.map(expenseRow).join('')}</section>`;
+  }).join('')}`;
+}
+function historyView() {
+  const chips = [{id:'all',name:'All'},...categories];
+  return `${pageHeading('history', 'Transaction history', 'Review and edit your saved expenses.',
+    `<button class="primary" data-action="add-expense">${icon('plus',17)} Add expense</button>`)}
+    <section class="section-panel report-panel"><div class="section-heading history-tools"><h2>Expenses</h2><input id="history-search" type="search" placeholder="Search merchants" aria-label="Search merchants" value="${escapeText(search)}"></div>
+    <div class="filter-chips" role="group" aria-label="Filter by category">${chips.map(cat => `<button class="filter-chip" data-action="filter" data-id="${cat.id}" aria-pressed="${filter === cat.id}">${cat.id === 'all' ? '' : icon(cat.icon,16)}${cat.name}</button>`).join('')}</div>
+    <div id="history-results">${historyResults()}</div></section>`;
+}
+function settings() {
+  return `${pageHeading('settings', 'Settings', 'Personalize your budget workspace.')}
+    <section class="section-panel settings-panel"><h2>Visual theme</h2><p>Switch the artwork and colors across the app.</p>${themeChoices(state.theme,'theme')}</section>
+    <section class="section-panel settings-panel"><h2>Profile and budget</h2><p>${escapeText(state.profile.name)} · ${money(state.profile.income)} weekly money</p><button class="outline-button" data-action="setup">Edit setup</button></section>
+    <section class="section-panel settings-panel"><h2>Payment demo</h2><p>Generate a sample payment for the expense inbox.</p><button class="outline-button" data-action="simulate">${icon('phone',17)} Simulate UPI</button></section>
+    <section class="section-panel settings-panel api-settings"><h2>Optional AI</h2><p>Coaching and recaps already work without AI. Add your own API key if you want AI to rewrite them.</p>
+    <form id="api-form"><label>Provider<select id="ai-provider" name="provider">${Object.entries(aiProviders).map(([id,item]) => `<option value="${id}" ${aiProvider === id ? 'selected' : ''}>${item.name}</option>`).join('')}</select></label>
+    <p class="field-hint">${aiProviders[aiProvider].note} Changing provider clears the key.</p>
+    <label>${aiProviders[aiProvider].name} API key<input name="key" type="password" autocomplete="off" placeholder="${apiKey ? 'Key configured for this session' : 'Enter your API key'}" ${apiKey ? '' : 'required'}></label>
+    <label>Model<input name="model" required maxlength="80" value="${escapeText(apiModel)}"></label>
+    <div class="form-actions">${apiKey ? '<button type="button" class="secondary" data-action="clear-key">Clear key</button>' : ''}<button class="primary">Apply for this session</button></div></form>
+    <p class="field-hint">The key stays in this app session. Generating a recap or coaching review sends it directly to your chosen provider.</p></section>`;
+}
+function applyTheme(id) {
+  const root = document.documentElement;
+  root.dataset.theme = id;
+  root.dataset.look = themes[id].look || '';
+  document.querySelector?.('meta[name="theme-color"]')?.setAttribute('content', themes[id].bar);
+}
+// Rendering replaces the buttons, so put keyboard focus back on the one just used.
+function refocus(action, id) {
+  (dialog.open ? dialog : app).querySelector(`[data-action="${action}"][data-id="${id}"]`)?.focus({preventScroll:true});
+}
+function themeDialog() {
+  showDialog('Choose a theme', `${themeChoices(state.theme,'theme')}<div class="form-actions"><button type="button" class="primary" data-action="close-dialog">Done</button></div>`, 'theme-form');
+  dialog.classList.add('wide-dialog');
+}
+function render() {
+  applyTheme(view === 'welcome' ? draft.theme : state.theme);
+  if (view === 'welcome') { welcome(); return; }
+  const content = {home,inbox,coach,recap,history:historyView,settings}[view]();
+  app.innerHTML = `<div class="app-shell">${sidebar()}<div class="workspace">${topbar()}<main class="main-content">${content}</main></div><nav class="bottom-nav" aria-label="Mobile navigation">${navItems.map(navButton).join('')}</nav></div>`;
+  if (view === 'inbox' && state.pending.length) bindSwipe();
+}
+function showDialog(title, body, formType) {
+  dialog.classList.remove('wide-dialog');
+  dialog.innerHTML = `<div class="dialog-header"><h2>${title}</h2><button class="icon-button" data-action="close-dialog" aria-label="Close">${icon('close')}</button></div><form id="${formType}">${body}</form>`;
+  if (!dialog.open) dialog.showModal();
+}
+function expenseDialog(item, simulated = false) {
+  const current = item || {merchant:simulated ? 'Campus Canteen' : '', amount:simulated ? 8500 : '', category:'food', date:dateKey(new Date())};
+  showDialog(simulated ? 'Simulate UPI payment' : item ? 'Edit expense' : 'Add expense',
+    `<label>Merchant<input name="merchant" required maxlength="80" value="${escapeText(current.merchant)}" placeholder="Merchant name"></label>
+    <div class="form-row"><label><span>Amount (₹) ${regionLabel('amount')}</span><input name="amount" required type="number" min="0.01" step="0.01" value="${current.amount ? current.amount/100 : ''}"></label><label><span>Date ${regionLabel('date')}</span><input name="date" required type="date" value="${current.date}"></label></div>
+    ${simulated ? '<p class="field-hint">Creates a synthetic payment in the review inbox.</p>' : `<label>Category<select name="category">${categories.map(cat => `<option value="${cat.id}" ${current.category === cat.id ? 'selected' : ''}>${cat.name}</option>`).join('')}</select></label>`}
+    <div class="form-actions">${item ? `<button type="button" class="secondary" data-action="delete-expense" data-id="${escapeText(item.id)}">Delete</button>` : ''}<button class="primary" type="submit">${simulated ? 'Send to inbox' : 'Save expense'}</button></div>`, simulated ? 'simulate-form' : 'expense-form');
+  dialog.dataset.editId = item?.id || '';
+}
+function classify(id) {
+  const item = state.pending.shift();
+  if (!item) return;
+  const saved = {...item, category:id}; delete saved.suggested;
+  state.expenses.push(saved);
+  lastAction = {type:'classify', item};
+  persist(); render(); toast(`Saved to ${category(id).name}.`,true);
+}
+function animateClassify(id, direction = null) {
+  if (swipeBusy || !state.pending.length) return;
+  const card = document.getElementById('swipe-card');
+  if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) { classify(id); return; }
+  swipeBusy = true;
+  const vector = direction || ({food:[-1,0], shopping:[1,0], transport:[0,-1], other:[0,1]})[id];
+  card.classList.remove('dragging');
+  card.classList.add('departing');
+  card.style.transform = `translate(${vector[0]*120}%,${vector[1]*120}%) rotate(${vector[0]*15}deg) scale(.94)`;
+  card.style.opacity = '0';
+  setTimeout(() => { swipeBusy = false; classify(id); }, 260);
+}
+function bindSwipe() {
+  const card = document.getElementById('swipe-card');
+  let start = null;
+  let position = [0,0];
+  let frame = 0;
+  function paint() {
+    frame = 0;
+    if (!start) return;
+    const [dx,dy] = position;
+    card.style.transform = `translate3d(${dx}px,${dy}px,0) rotate(${dx/28}deg)`;
+    const horizontal = Math.abs(dx) > Math.abs(dy);
+    card.dataset.hint = horizontal && Math.abs(dx) > 25 ? (dx < 0 ? 'Food' : 'Shopping') : dy < -25 ? 'Transport' : '';
+    card.style.setProperty('--drag-strength', Math.min(1,Math.max(Math.abs(dx),Math.abs(dy))/100));
+  }
+  card.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || swipeBusy) return;
+    start = {x:event.clientX,y:event.clientY, time:performance.now()};
+    card.classList.add('dragging');
+    card.setPointerCapture(event.pointerId);
+  });
+  card.addEventListener('pointermove', event => {
+    if (!start) return;
+    position = [event.clientX-start.x,event.clientY-start.y];
+    if (!frame) frame = requestAnimationFrame(paint);
+  });
+  function release(event) {
+    if (!start) return;
+    const dx = event.clientX-start.x, dy = event.clientY-start.y;
+    const elapsed = Math.max(1,performance.now()-start.time);
+    start = null;
+    cancelAnimationFrame(frame); frame = 0;
+    card.classList.remove('dragging');
+    const distance = Math.max(Math.abs(dx),Math.abs(dy));
+    const commit = distance > Math.min(100,card.clientWidth*.25) || (distance > 40 && distance/elapsed > .65);
+    if (event.type !== 'pointercancel' && commit) {
+      if (dy < 0 && Math.abs(dy) > Math.abs(dx)) { animateClassify('transport',[0,-1]); return; }
+      if (Math.abs(dx) > Math.abs(dy)) { animateClassify(dx < 0 ? 'food' : 'shopping',[Math.sign(dx),0]); return; }
+    }
+    card.style.transform = ''; card.dataset.hint = '';
+  }
+  card.addEventListener('pointerup', release);
+  card.addEventListener('pointercancel', release);
+  card.addEventListener('keydown', event => {
+    const chosen = {ArrowLeft:'food', ArrowRight:'shopping', ArrowUp:'transport', ArrowDown:'other'}[event.key];
+    if (chosen) { event.preventDefault(); animateClassify(chosen); }
+  });
+}
+async function generateRecap() {
+  if (!apiKey || recapLoading) return;
+  const month = recapMonth;
+  const summary = monthSummary(month);
+  if (!summary.count) return;
+  recapLoading = month; recapError = ''; render();
+  try {
+    const response = await pocketFetch('/api/recap', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        provider:aiProvider, key:apiKey, model:apiModel, month,
+        totalRupees:summary.total/100, expenseCount:summary.count,
+        categories:summary.byCategory.map(cat => ({name:cat.name, rupees:cat.amount/100})),
+        dailyRupees:summary.daily.map(amount => amount/100)
+      })
+    });
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('Start the included local server to generate AI recaps. See README.');
+    }
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'The AI request failed. Please try again.');
+    if (!result.text) throw new Error('The model returned no recap. Please try again.');
+    recaps.set(month,result.text);
+  } catch (error) {
+    recapError = error instanceof TypeError ? 'Could not complete the AI request. Check your connection.' : error.message;
+  } finally {
+    recapLoading = '';
+    if (view === 'recap') render();
+  }
+}
+async function generateCoach() {
+  const snapshot = weeklySnapshot();
+  if (!apiKey || coachLoading || !snapshot.current.expenseCount) return;
+  const request = ++coachRequest;
+  coachLoading = true; coachError = ''; render();
+  try {
+    const response = await pocketFetch('/api/weekly-coach', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({provider:aiProvider, key:apiKey, model:apiModel, ...snapshot})
+    });
+    if (!response.headers.get('content-type')?.includes('application/json'))
+      throw new Error('Start the included local server to generate coaching. See README.');
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'The AI request failed. Please try again.');
+    if (!result.coach?.observation || !result.coach?.comparison || !result.coach?.action)
+      throw new Error('The model returned an incomplete review. Please try again.');
+    if (request === coachRequest && JSON.stringify(snapshot) === JSON.stringify(weeklySnapshot())) {
+      coachResult = result.coach; coachSnapshotKey = JSON.stringify(snapshot);
+    }
+  } catch (error) {
+    if (request === coachRequest)
+      coachError = error instanceof TypeError ? 'Could not complete the AI request. Check your connection.' : error.message;
+  } finally {
+    if (request === coachRequest) {
+      coachLoading = false;
+      if (view === 'coach') render();
+    }
+  }
+}
+document.addEventListener('click', event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  const action = button.dataset.action, id = button.dataset.id;
+  if (action === 'navigate') { view = id; recapError = ''; render(); document.querySelector('.main-content')?.classList.add('arriving'); window.scrollTo(0,0); }
+  if (action === 'pick-theme') { themeDialog(); refocus('theme',state.theme); }
+  if (action === 'theme') {
+    state.theme = id; persist(); render();
+    if (dialog.open) themeDialog(); else toast('Theme updated.');
+    refocus('theme',id);
+  }
+  if (action === 'draft-theme') { draft.theme = id; render(); refocus('draft-theme',id); }
+  if (action === 'filter') { filter = id; render(); refocus('filter',id); }
+  if (action === 'clear-filters') { filter = 'all'; search = ''; render(); }
+  if (action === 'setup-back') { welcomeStep = Math.max(0,welcomeStep-1); render(); }
+  if (action === 'setup') { draft = {...state.profile,theme:state.theme}; welcomeStep = 0; view = 'welcome'; render(); }
+  if (action === 'explore') { state.setup = true; persist(); view = 'home'; render(); }
+  if (action === 'add-expense') expenseDialog();
+  if (action === 'simulate') expenseDialog(null,true);
+  if (action === 'edit-expense') expenseDialog(state.expenses.find(item => item.id === id));
+  if (action === 'close-dialog') dialog.close();
+  if (action === 'classify') animateClassify(id);
+  if (action === 'generate-recap') generateRecap();
+  if (action === 'generate-coach') generateCoach();
+  if (action === 'clear-key') { apiKey = ''; recaps.clear(); resetAICoach(); render(); toast('API key cleared.'); }
+  if (action === 'edit-goal') {
+    const profile = state.profile;
+    showDialog('Edit savings goal', `<label>Goal name<input name="aim" required maxlength="60" value="${escapeText(profile.aim)}"></label><div class="form-row"><label><span>Target (₹) ${regionLabel('target')}</span><input name="target" required type="number" min="1" step="0.01" value="${profile.target/100}"></label><label><span>Saved (₹) ${regionLabel('saved')}</span><input name="saved" required type="number" min="0" step="0.01" value="${profile.saved/100}"></label></div><div class="form-actions"><button class="primary">Save goal</button></div>`,'goal-form');
+  }
+  if (action === 'delete-expense') {
+    const item = state.expenses.find(entry => entry.id === id);
+    if (item) { state.expenses = state.expenses.filter(entry => entry.id !== id); lastAction = {type:'delete',item}; persist(); dialog.close(); render(); toast('Expense deleted.',true); }
+  }
+  if (action === 'undo' && lastAction) {
+    if (lastAction.type === 'classify') { state.expenses = state.expenses.filter(item => item.id !== lastAction.item.id); state.pending.unshift(lastAction.item); }
+    if (lastAction.type === 'delete') state.expenses.push(lastAction.item);
+    lastAction = null; persist(); render(); toast('Change undone.');
+  }
+});
+document.addEventListener('input', event => {
+  // Only the results change, so typing keeps its place.
+  if (event.target.id === 'history-search') { search = event.target.value; document.getElementById('history-results').innerHTML = historyResults(); }
+});
+document.addEventListener('change', event => {
+  if (event.target.id === 'ai-provider' && aiProviders[event.target.value]) {
+    // A key belongs to one provider, so never carry it over to another.
+    aiProvider = event.target.value; apiKey = ''; apiModel = aiProviders[aiProvider].model;
+    recaps.clear(); resetAICoach(); render();
+  }
+  if (event.target.id === 'recap-month' && event.target.value) {
+    recapMonth = event.target.value; recapError = ''; render();
+  }
+});
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (!form.id) return;
+  event.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  if (form.id === 'setup-form') {
+    if (welcomeStep === 0) { draft.name = data.name.trim(); if (!draft.name) return; }
+    if (welcomeStep === 1) {
+      if (Number(data.reserve) > Number(data.income)) { toast('Savings reserve must be within weekly money.'); return; }
+      draft.aim = data.aim.trim(); if (!draft.aim) return;
+      ['target','saved','income','reserve'].forEach(field => draft[field] = amountToPaise(data[field]));
+    }
+    if (welcomeStep < 2) { welcomeStep++; render(); }
+    else {
+      if (state.demo) { state.expenses = []; state.pending = []; }
+      state.profile = {name:draft.name, aim:draft.aim, target:draft.target, saved:draft.saved, income:draft.income, reserve:draft.reserve};
+      state.theme = draft.theme; state.setup = true; state.demo = false;
+      persist(); view = 'home'; render(); toast('Your budget is ready.');
+    }
+  }
+  if (form.id === 'expense-form' || form.id === 'simulate-form') {
+    const merchant = data.merchant.trim(), amount = amountToPaise(data.amount);
+    if (!merchant || !Number.isSafeInteger(amount) || amount <= 0) return;
+    const editId = form.id === 'expense-form' ? dialog.dataset.editId : '';
+    const entry = {id:editId || uid(),merchant,amount,date:data.date};
+    if (form.id === 'simulate-form') {
+      state.pending.push({...entry,suggested:suggest(merchant)});
+      view = 'inbox'; toast('Simulated payment added to inbox.');
+    } else {
+      entry.category = data.category;
+      if (editId) state.expenses = state.expenses.map(item => item.id === editId ? entry : item);
+      else state.expenses.push(entry);
+      toast('Expense saved.');
+    }
+    dialog.close(); persist(); render();
+  }
+  if (form.id === 'goal-form') {
+    state.profile.aim = data.aim.trim() || state.profile.aim;
+    state.profile.target = amountToPaise(data.target); state.profile.saved = amountToPaise(data.saved);
+    dialog.close(); persist(); render(); toast('Savings goal updated.');
+  }
+  if (form.id === 'scenario-form') { scenario = data.cost; render(); }
+  if (form.id === 'api-form') {
+    apiKey = data.key.trim() || apiKey;
+    apiModel = data.model.trim();
+    recaps.clear(); resetAICoach(); render(); toast('AI settings applied for this session.');
+  }
+});
+render();
+// Load regional styling even when an older demo document is cached.
+if (typeof document.querySelector === 'function' && document.head && !document.querySelector('link[href^="kerala.css"]')) {
+  const regionalStyles = document.createElement('link');
+  regionalStyles.rel = 'stylesheet';
+  regionalStyles.href = 'kerala.css?v=2';
+  document.head.appendChild(regionalStyles);
+}

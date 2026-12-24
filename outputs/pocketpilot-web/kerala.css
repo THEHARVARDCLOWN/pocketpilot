@@ -1,0 +1,231 @@
+/* Tamil Nadu printed borders, navigation glyphs and payment cards. */
+.glyph-icon {
+  display:inline-block; flex:none; vertical-align:middle; background:currentColor;
+  -webkit-mask:var(--glyph) center / contain no-repeat;
+  mask:var(--glyph) center / contain no-repeat;
+}
+.payment-card-mark { display:none; }
+:root[data-theme="kerala"] .topbar { position:relative; }
+:root[data-theme="kerala"] .topbar::after,
+:root[data-theme="kerala"] .sidebar::after,
+:root[data-theme="kerala"] .welcome-art::after,
+:root[data-theme="kerala"] .goal-panel::after {
+  content:""; position:absolute; bottom:0; left:0; right:0; height:7px;
+  background:url("assets/kerala/ui/border-flowers.svg") left center / 70px 7px repeat-x;
+  pointer-events:none; opacity:.7;
+}
+:root[data-theme="kerala"] .sidebar::after {
+  height:12px; background-size:120px 12px; opacity:.8;
+}
+:root[data-theme="kerala"] .welcome-art::after {
+  height:12px; background-image:url("assets/kerala/ui/border-kasavu.svg"); background-size:120px 12px;
+}
+:root[data-theme="kerala"] .goal-panel { padding-bottom:28px; }
+:root[data-theme="kerala"] .goal-art:has(img) { opacity:.9; }
+.goal-art img { width:100%; height:100%; object-fit:contain; }
+.empty-art { display:block; width:112px; height:112px; object-fit:contain; margin:0 auto 12px; }
+:root[data-theme="kerala"] .goal-panel::after {
+  left:15px; right:15px; height:5px; background-size:50px 5px; opacity:.55;
+}
+:root[data-theme="kerala"] .swipe-card.payment-card {
+  background-color:#f3e2bd; background-size:100% 100%; background-repeat:no-repeat;
+  overflow:hidden; color:#49372c; border-color:#cbb78c;
+}
+:root[data-theme="kerala"] .payment-food { background-image:url("assets/kerala/ui/upi-card-food.svg"); }
+:root[data-theme="kerala"] .payment-transport { background-image:url("assets/kerala/ui/upi-card-transport.svg"); }
+:root[data-theme="kerala"] .payment-shopping { background-image:url("assets/kerala/ui/upi-card-shopping.svg"); }
+:root[data-theme="kerala"] .payment-other { background-image:url("assets/kerala/ui/upi-card-other.svg"); }
+:root[data-theme="kerala"] .payment-card .payment-card-mark {
+  display:block; position:absolute; top:24px; right:23px; font-size:12px;
+  font-weight:750; letter-spacing:.12em; color:#664b34;
+}
+:root[data-theme="kerala"] .payment-card[data-hint]:not([data-hint=""]) .payment-card-mark { display:none; }
+:root[data-theme="kerala"] .payment-card h2,
+:root[data-theme="kerala"] .payment-card p { max-width:72%; overflow-wrap:anywhere; }
+:root[data-theme="kerala"] .payment-card p { color:#654d3d; }
+:root[data-theme="kerala"] .payment-card .suggested { background:#fff5da; color:#58412e; }
+@media (max-width:480px) {
+  :root[data-theme="kerala"] .payment-card h2,
+  :root[data-theme="kerala"] .payment-card p { max-width:68%; }
+}
+
+.heading-tools { display:flex; align-items:center; gap:16px; }
+.report-art { display:block; width:clamp(105px,13vw,170px); aspect-ratio:640 / 420; object-fit:contain; flex:none; }
+.illustrated-heading { min-height:82px; }
+:root[data-theme="kerala"] .report-panel { position:relative; overflow:hidden; }
+:root[data-theme="kerala"] .report-panel::before {
+  content:""; position:absolute; top:0; left:0; right:0; height:5px; pointer-events:none;
+  background:url("assets/kerala/ui/border-kasavu.svg") left center / 60px 6px repeat-x; opacity:.6;
+}
+.report-empty { display:flex; align-items:center; gap:14px; }
+.report-empty-art { width:90px; aspect-ratio:640 / 420; object-fit:contain; }
+@media (max-width:760px) {
+  .report-art { width:82px; }
+  .illustrated-heading { min-height:0; gap:10px; }
+  .heading-tools { gap:9px; flex-wrap:wrap; }
+  .report-empty-art { width:70px; }
+}
+
+/* Tamil Nadu paper scenes and printed financial controls */
+.scene-copy { display:flex; align-items:center; justify-content:space-between; gap:14px; width:100%; }
+.scene-actions { display:flex; align-items:center; flex-wrap:wrap; gap:10px; }
+:root[data-theme="kerala"] body {
+  background-image:url("assets/kerala/scenes/paper-tile.svg");
+  background-size:90px 90px;
+}
+:root[data-theme="kerala"] .scene-heading {
+  position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center;
+  min-height:238px; padding:24px 28px; border:1px solid #cbb991; border-radius:16px;
+  background:#eee1bf url("assets/kerala/scenes/paper-tile.svg") repeat;
+  box-shadow:var(--shadow);
+}
+:root[data-theme="kerala"] .scene-heading::before,
+:root[data-theme="kerala"] .scene-heading::after {
+  content:""; position:absolute; z-index:2; left:0; right:0; height:7px; pointer-events:none;
+  background:#ad6345 url("assets/kerala/scenes/kasavu-tile.svg") left center / 12px 12px repeat-x;
+  opacity:.8;
+}
+:root[data-theme="kerala"] .scene-heading::before { top:0; }
+:root[data-theme="kerala"] .scene-heading::after { bottom:0; }
+.scene-art { position:absolute; z-index:-1; top:0; right:0; width:53%; height:100%; object-fit:cover; }
+:root[data-theme="kerala"] .scene-art {
+  mask-image:linear-gradient(to right,transparent 0%,#000 12%);
+}
+:root[data-theme="kerala"] .scene-copy {
+  display:block; position:relative; width:50%; max-width:560px;
+}
+:root[data-theme="kerala"] .scene-copy h1 { color:#663a28; overflow-wrap:anywhere; }
+:root[data-theme="kerala"] .scene-copy p { color:#534a37; max-width:38ch; }
+:root[data-theme="kerala"] .scene-actions { margin-top:15px; }
+:root[data-theme="kerala"] .scene-actions .date-chip,
+:root[data-theme="kerala"] .scene-actions .month-select {
+  color:#49372c;
+}
+:root[data-theme="kerala"] .sidebar::before {
+  content:""; position:absolute; top:0; bottom:0; right:0; width:7px; pointer-events:none;
+  background:url("assets/kerala/scenes/kasavu-tile.svg") center / 14px 14px repeat-y; opacity:.7;
+}
+:root[data-theme="kerala"] .section-panel,
+:root[data-theme="kerala"] .goal-panel,
+:root[data-theme="kerala"] .category-picker,
+:root[data-theme="kerala"] .empty-panel {
+  background-image:url("assets/kerala/scenes/paper-tile.svg");
+  background-size:120px 120px;
+}
+.region-label {
+  display:inline-block; margin-left:4px; color:#795039; border-bottom:1px solid #c49957;
+  font-family:"Nirmala UI",Latha,serif; font-size:.65em; font-weight:600;
+  letter-spacing:0; line-height:1.35; vertical-align:baseline;
+}
+:root[data-theme="kerala"] .chart-column small {
+  font-family:"Nirmala UI",Latha,serif; font-size:12px; color:#61523e;
+}
+:root[data-theme="kerala"] .lower-grid > .section-panel:first-child,
+:root[data-theme="kerala"] .recap-trend,
+:root[data-theme="kerala"] .weekly-coach-grid > .section-panel:first-child {
+  position:relative; overflow:hidden;
+}
+:root[data-theme="kerala"] .lower-grid > .section-panel:first-child::after,
+:root[data-theme="kerala"] .recap-trend::after,
+:root[data-theme="kerala"] .weekly-coach-grid > .section-panel:first-child::after {
+  content:""; position:absolute; bottom:0; left:0; right:0; height:6px; pointer-events:none;
+  background:url("assets/kerala/scenes/flower-tile.svg") left center / 12px 12px repeat-x; opacity:.8;
+}
+:root[data-theme="kerala"] .bar-space i {
+  border:1px solid #9a6942;
+  background-image:repeating-linear-gradient(135deg,rgba(255,248,215,.28) 0 2px,transparent 2px 6px);
+  border-radius:5px 5px 0 0;
+}
+:root[data-theme="kerala"] .bar-space i.today {
+  background-color:#8b472e; border-color:#66321e;
+}
+:root[data-theme="kerala"] .category-track i {
+  background-image:repeating-linear-gradient(135deg,rgba(255,247,211,.35) 0 2px,transparent 2px 6px);
+}
+:root[data-theme="kerala"] .progress-track i {
+  background-image:repeating-linear-gradient(135deg,rgba(255,247,211,.3) 0 2px,transparent 2px 6px);
+}
+:root[data-theme="kerala"] .chart-underlay {
+  fill:none; stroke:#d4a34d; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; opacity:.42;
+}
+:root[data-theme="kerala"] .chart-weave-area { fill:url(#chart-weave); pointer-events:none; }
+:root[data-theme="kerala"] .chart-line { stroke:#376b57; }
+:root[data-theme="kerala"] .chart-dot { fill:#a84f38; stroke:#f5e6bd; stroke-width:1.5; }
+:root[data-theme="kerala"] .chart-grid line { stroke:#c9b895; stroke-dasharray:2 5; }
+:root[data-theme="kerala"] .primary,
+:root[data-theme="kerala"] .light-button {
+  background-image:repeating-linear-gradient(135deg,rgba(255,245,210,.09) 0 2px,transparent 2px 8px);
+  box-shadow:inset 0 0 0 1px rgba(235,195,110,.35);
+}
+:root[data-theme="kerala"] input,
+:root[data-theme="kerala"] select,
+:root[data-theme="kerala"] .outline-button,
+:root[data-theme="kerala"] .secondary,
+:root[data-theme="kerala"] .date-chip {
+  background-image:url("assets/kerala/scenes/paper-tile.svg");
+  border-color:#bba882;
+}
+:root[data-theme="kerala"] input:focus-visible,
+:root[data-theme="kerala"] select:focus-visible,
+:root[data-theme="kerala"] button:focus-visible {
+  outline:3px solid #a74e27; outline-offset:3px;
+}
+:root[data-theme="kerala"] ::selection { background:#e4c47e; color:#293c31; }
+:root[data-theme="kerala"] dialog {
+  background-color:var(--surface);
+  background-image:url("assets/kerala/scenes/kasavu-tile.svg"),url("assets/kerala/scenes/paper-tile.svg");
+  background-size:14px 7px,120px 120px; background-position:left top,left top;
+  background-repeat:repeat-x,repeat; border-color:#c1ad80;
+}
+:root[data-theme="kerala"] .dialog-header h2 {
+  display:flex; align-items:center; gap:9px;
+}
+:root[data-theme="kerala"] .dialog-header h2::after {
+  content:""; width:30px; height:30px; flex:none;
+  background:url("assets/kerala/art/pookalam.svg") center / contain no-repeat;
+}
+:root[data-theme="kerala"] input[type="number"] {
+  font-variant-numeric:tabular-nums; border-color:#ae9566;
+  box-shadow:inset 0 0 0 1px rgba(198,163,92,.15);
+}
+@media (max-width:760px) {
+  :root[data-theme="kerala"] .scene-heading {
+    flex-direction:column; align-items:stretch; min-height:0; padding:20px 20px 0; gap:0;
+  }
+  :root[data-theme="kerala"] .scene-copy { width:100%; max-width:none; padding-bottom:15px; }
+  :root[data-theme="kerala"] .scene-art {
+    position:static; order:2; width:calc(100% + 40px); height:auto; max-height:180px;
+    margin:0 -20px; object-fit:cover; mask-image:none;
+  }
+  :root[data-theme="kerala"] .scene-actions { margin-top:10px; }
+  .scene-copy { flex-wrap:wrap; }
+}
+
+:root[data-theme="kerala"] .brand-mark img { width:40px; height:40px; }
+:root[data-theme="kerala"] .chart-column small { font-family:"Nirmala UI",serif; font-size:12px; }
+:root[data-theme="kerala"] .balance-panel { background-color:#703b28; }
+:root[data-theme="kerala"] .chart-weave-area { opacity:.7; }
+:root[data-theme="kerala"] .chart-underlay { stroke:#c99a43; }
+:root[data-theme="kerala"] .theme-art.kerala { background:#f2dfb4; }
+:root[data-theme="kerala"] .payment-card .payment-card-mark { color:#75432a; }
+
+.kerala-caption {
+  display:block;
+  margin-bottom:5px;
+  color:#84482d;
+  font:600 13px/1.4 "Nirmala UI",sans-serif;
+  letter-spacing:.02em;
+}
+:root[data-theme="kerala"] .scene-heading::before,
+:root[data-theme="kerala"] .scene-heading::after {
+  background-size:120px 7px;
+}
+:root[data-theme="kerala"] .sidebar::before {
+  background:repeating-linear-gradient(to bottom,#c99a43 0 3px,#893f32 3px 5px,#f2dfb4 5px 7px);
+  width:4px;
+}
+:root[data-theme="kerala"] .scene-art { object-position:right center; }
+:root[data-theme="kerala"] .editorial-dashboard { object-position:center; }
+:root[data-theme="kerala"] .balance-art:has(.everyday-pattern) {
+  mask-image:linear-gradient(to right,transparent 0%,#000 23%);
+}

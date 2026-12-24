@@ -1,0 +1,23 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+local.properties
+*.jks
+*.keystore
+.claude/
+
+# Build output
+__pycache__/
+*.pyc
+.gradle/
+build/
+*.apk
+*.aab
+outputs/pocketpilot-hosted/
+
+# Reference pictures with unclear rights, and art derived from them
+source-art/
+
+# File list for zip handoffs; Git tracks files here
+MANIFEST.txt

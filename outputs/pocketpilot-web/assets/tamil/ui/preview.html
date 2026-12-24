@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-theme="tamil">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PocketPilot Tamil UI assets</title>
+  <style>
+    * { box-sizing:border-box; }
+    body { margin:0; padding:clamp(18px,4vw,56px); background:#f4f2e9; color:#19352f; font:16px "Segoe UI",sans-serif; }
+    :root { --muted:#50655b; --surface:#fffdf6; --line:#d5dbcc; --accent-deep:#164a3d; --side:#173e33; }
+    .tamil-icon { display:inline-block; background:currentColor; -webkit-mask:var(--glyph) center / contain no-repeat; mask:var(--glyph) center / contain no-repeat; }
+    .swipe-card { position:relative; overflow:hidden; padding:24px; border:1px solid #cbb78c; border-radius:18px; color:#49372c; background-size:100% 100%; background-repeat:no-repeat; }
+    .payment-food { background-image:url("upi-card-food.svg"); }
+    .payment-transport { background-image:url("upi-card-transport.svg"); }
+    .payment-shopping { background-image:url("upi-card-shopping.svg"); }
+    .payment-other { background-image:url("upi-card-other.svg"); }
+    .payment-card-mark { position:absolute; top:24px; right:23px; font-size:12px; font-weight:750; letter-spacing:.12em; }
+    .category-icon { display:grid; place-items:center; width:39px; height:39px; border-radius:12px; background:#e8d6a6; }
+    .category-icon.transport { background:#c6dfd5; } .category-icon.shopping { background:#eacdc1; } .category-icon.other { background:#deded2; }
+    .swipe-amount { font-family:Georgia,serif; margin-top:24px; }
+    .swipe-card p { margin:5px 0; color:#654d3d; font-size:14px; }
+    .suggested { display:inline-block; margin-top:12px; padding:6px 10px; background:#fff5da; border-radius:20px; font-size:13px; }
+    main { max-width:1100px; margin:auto; }
+    h1 { font:500 clamp(36px,5vw,64px) Georgia,serif; letter-spacing:-.04em; }
+    h2 { margin:32px 0 14px; }
+    .intro { margin:8px 0 22px; color:var(--muted); }
+    .asset-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(290px,100%),1fr)); gap:18px; }
+    .asset-item { min-width:0; }
+    .asset-item a { display:inline-block; margin-top:8px; color:var(--accent-deep); }
+    .payment-card { min-height:260px; }
+    .payment-card .swipe-amount { font-size:39px; }
+    .icon-list,.border-list { display:flex; flex-wrap:wrap; gap:12px; }
+    .icon-tile { display:grid; justify-items:center; gap:6px; padding:12px; background:var(--surface); border:1px solid var(--line); border-radius:10px; min-width:75px; font-size:12px; }
+    .border-list > div { flex:1 1 200px; }
+    .border-sample { height:20px; background-color:var(--side); margin:8px 0; }
+  </style>
+</head>
+<body><main>
+  <h1>Tamil Nadu UI assets</h1>
+  <p class="intro">PocketPilot · Editable SVG borders, icons and simulated UPI card backgrounds.</p>
+  <h2>Payment cards</h2>
+  <div class="asset-grid" id="cards"></div>
+  <h2>Icons</h2>
+  <div class="icon-list" id="icons"></div>
+  <h2>Borders</h2>
+  <div class="border-list" id="borders"></div>
+</main>
+<script>
+  const samples = [
+    ['food','Campus Canteen','₹85'], ['transport','City Bus','₹24'],
+    ['shopping','Book Corner','₹190'], ['other','Print Centre','₹35']
+  ];
+  document.getElementById('cards').innerHTML = samples.map(([id,merchant,amount]) =>
+    `<div class="asset-item"><div class="swipe-card payment-card payment-${id}">
+      <span class="payment-card-mark">UPI</span><span class="category-icon ${id}">
+      <span class="tamil-icon" style="width:24px;height:24px;--glyph:url('icon-${id}.svg')"></span></span>
+      <div class="swipe-amount">${amount}</div><h2 style="margin:7px 0 0">${merchant}</h2>
+      <p>Simulated UPI</p><div class="suggested">${id}</div></div>
+      <a href="upi-card-${id}.svg" download>Download ${id} card SVG</a></div>`).join('');
+  document.getElementById('icons').innerHTML =
+    ['home','inbox','coach','recap','history','settings','food','transport','shopping','other'].map(id =>
+    `<div class="icon-tile"><span class="tamil-icon" style="width:28px;height:28px;--glyph:url('icon-${id}.svg')"></span>${id}</div>`).join('');
+  document.getElementById('borders').innerHTML = ['kolam','woven','jasmine'].map(id =>
+    `<div><div class="border-sample" style="background-image:url('border-${id}.svg');background-size:200px 20px"></div>
+      <a href="border-${id}.svg" download>Download ${id} border</a></div>`).join('');
+</script>
+</body></html>

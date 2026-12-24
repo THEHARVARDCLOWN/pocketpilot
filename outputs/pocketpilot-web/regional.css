@@ -1,0 +1,235 @@
+/* The folk look: illustrated regional themes, loaded after styles.css.
+   render() sets data-look="folk" for these themes. Every rule below the palettes is shared,
+   so a new region needs one palette block here, one entry in app.js and its own artwork.
+   Artwork: work/create_tamil_stickers.py and work/create_regional_themes.py. */
+:root[data-theme="tamil"] {
+  --bg:#fcf4e3; --surface:#fffcf4; --surface-alt:#f8e8c2; --ink:#3a1c15; --muted:#745140; --copy:#5c3626; --line:#ebd5ab;
+  --control:#dcbd86; --hover:#fdf1d3; --accent:#ad4227; --accent-deep:#6d1f2a; --accent-soft:#fbe6b5; --hero:#6d1f2a; --hero-end:#7f2530;
+  --hero-edge:#451019; --hero-ink:#fff3d6; --ornament:#f0b632; --ornament-edge:#b97e14; --side:#571822; --side-ink:#fff3d6; --side-muted:#e6bfa6;
+  --focus:#1f6f7a; --sky:#f6dfa8; --leaf:#3f7a33; --bar:#f3bf4a; --food:#f9d98a; --transport:#d3e2b0; --shopping:#f6c8ae;
+  --other:#ead8bd; --food-ink:#b3750e; --transport-ink:#3f7a33; --shopping-ink:#c2562f; --other-ink:#8a5230;
+  --art-edge:url("assets/tamil/ui/border-temple.svg"); --art-edge-light:url("assets/tamil/ui/border-temple-gold.svg"); --art-hanging:url("assets/tamil/ui/thoranam.svg");
+  --art-motif:url("assets/tamil/stickers/kolam.svg"); --art-ghost:url("assets/tamil/stickers/kolam-ghost.svg"); --art-doodles:url("assets/tamil/ui/doodles.svg");
+  --art-pay-food:url("assets/tamil/ui/pay-food.svg"); --art-pay-transport:url("assets/tamil/ui/pay-transport.svg"); --art-pay-shopping:url("assets/tamil/ui/pay-shopping.svg");
+  --art-pay-other:url("assets/tamil/ui/pay-other.svg");
+}
+:root[data-theme="rajasthan"] {
+  --bg:#fdf3e4; --surface:#fffcf6; --surface-alt:#fae5c9; --ink:#2c1a2b; --muted:#6d5058; --copy:#5a3440; --line:#f0d6b8;
+  --control:#e2b98c; --hover:#fdeedb; --accent:#b52a5e; --accent-deep:#1c3873; --accent-soft:#fde3c4; --hero:#1c3873; --hero-end:#294c93;
+  --hero-edge:#0f2250; --hero-ink:#fff3dc; --ornament:#f7b733; --ornament-edge:#bd7f12; --side:#1c3873; --side-ink:#fff3dc; --side-muted:#c3cfe8;
+  --focus:#1f6fa8; --sky:#fbdcae; --leaf:#b52a5e; --bar:#f5b04a; --food:#fbd592; --transport:#c6d7f0; --shopping:#f8c3d2;
+  --other:#ecd6bd; --food-ink:#b8700f; --transport-ink:#2f66b4; --shopping-ink:#c42f68; --other-ink:#7d5440;
+  --art-edge:url("assets/rajasthan/ui/border.svg"); --art-edge-light:url("assets/rajasthan/ui/border-light.svg"); --art-hanging:url("assets/rajasthan/ui/hanging.svg");
+  --art-motif:url("assets/rajasthan/stickers/motif.svg"); --art-ghost:url("assets/rajasthan/stickers/motif-ghost.svg"); --art-doodles:url("assets/rajasthan/ui/doodles.svg");
+  --art-pay-food:url("assets/rajasthan/ui/pay-food.svg"); --art-pay-transport:url("assets/rajasthan/ui/pay-transport.svg"); --art-pay-shopping:url("assets/rajasthan/ui/pay-shopping.svg");
+  --art-pay-other:url("assets/rajasthan/ui/pay-other.svg");
+}
+:root[data-theme="punjab"] {
+  --bg:#fbf5e0; --surface:#fffdf4; --surface-alt:#f8eabc; --ink:#21301f; --muted:#596046; --copy:#4a4a2a; --line:#e8dcae;
+  --control:#d3bf78; --hover:#fbf2cd; --accent:#b8255a; --accent-deep:#1d4a33; --accent-soft:#fbe9ae; --hero:#1d4a33; --hero-end:#2a6344;
+  --hero-edge:#0e2c1d; --hero-ink:#fff6d6; --ornament:#f5c02f; --ornament-edge:#b98a10; --side:#1d4a33; --side-ink:#fff6d6; --side-muted:#c4d6bd;
+  --focus:#1c6d8c; --sky:#fbe7a6; --leaf:#c22a62; --bar:#f3bf3a; --food:#fadb82; --transport:#cbe2b4; --shopping:#f6c0ce;
+  --other:#eddcb9; --food-ink:#b37a0a; --transport-ink:#3b7f4d; --shopping-ink:#c22a62; --other-ink:#b8601a;
+  --art-edge:url("assets/punjab/ui/border.svg"); --art-edge-light:url("assets/punjab/ui/border-light.svg"); --art-hanging:url("assets/punjab/ui/hanging.svg");
+  --art-motif:url("assets/punjab/stickers/motif.svg"); --art-ghost:url("assets/punjab/stickers/motif-ghost.svg"); --art-doodles:url("assets/punjab/ui/doodles.svg");
+  --art-pay-food:url("assets/punjab/ui/pay-food.svg"); --art-pay-transport:url("assets/punjab/ui/pay-transport.svg"); --art-pay-shopping:url("assets/punjab/ui/pay-shopping.svg");
+  --art-pay-other:url("assets/punjab/ui/pay-other.svg");
+}
+:root[data-theme="bengal"] {
+  --bg:#fbf4ea; --surface:#fffdf9; --surface-alt:#f6e6d3; --ink:#23292b; --muted:#5f5a55; --copy:#54433b; --line:#ead9c4;
+  --control:#d8bb9c; --hover:#fbf0e2; --accent:#b8262a; --accent-deep:#a01f24; --accent-soft:#fbe5cc; --hero:#a01f24; --hero-end:#b92d2c;
+  --hero-edge:#651013; --hero-ink:#fff6e8; --ornament:#f3bf3f; --ornament-edge:#b3811a; --side:#12464f; --side-ink:#fff6e8; --side-muted:#b9d3d3;
+  --focus:#17606a; --sky:#f9e2c8; --leaf:#17707c; --bar:#efb650; --food:#f8dc98; --transport:#bcdcdc; --shopping:#f6c2ba;
+  --other:#e6d6c2; --food-ink:#b3780f; --transport-ink:#17707c; --shopping-ink:#c0272b; --other-ink:#80573f;
+  --art-edge:url("assets/bengal/ui/border.svg"); --art-edge-light:url("assets/bengal/ui/border-light.svg"); --art-hanging:url("assets/bengal/ui/hanging.svg");
+  --art-motif:url("assets/bengal/stickers/motif.svg"); --art-ghost:url("assets/bengal/stickers/motif-ghost.svg"); --art-doodles:url("assets/bengal/ui/doodles.svg");
+  --art-pay-food:url("assets/bengal/ui/pay-food.svg"); --art-pay-transport:url("assets/bengal/ui/pay-transport.svg"); --art-pay-shopping:url("assets/bengal/ui/pay-shopping.svg");
+  --art-pay-other:url("assets/bengal/ui/pay-other.svg");
+}
+:root[data-theme="maharashtra"] {
+  --bg:#fcf3e6; --surface:#fffcf6; --surface-alt:#f7e4cb; --ink:#2d1b30; --muted:#69525f; --copy:#583a3f; --line:#edd6bb;
+  --control:#dcb98f; --hover:#fcefdc; --accent:#a5432a; --accent-deep:#5c2a6e; --accent-soft:#fbe6c0; --hero:#5c2a6e; --hero-end:#73388a;
+  --hero-edge:#34123f; --hero-ink:#fff3dc; --ornament:#f3bf3f; --ornament-edge:#b3821a; --side:#40204f; --side-ink:#fff3dc; --side-muted:#d8c3de;
+  --focus:#1f7470; --sky:#fadfb8; --leaf:#2a7d53; --bar:#f0b04a; --food:#fad88f; --transport:#c4e0c8; --shopping:#e3cbe8;
+  --other:#eccfbd; --food-ink:#b3740f; --transport-ink:#2a7d53; --shopping-ink:#7f3b92; --other-ink:#a5432a;
+  --art-edge:url("assets/maharashtra/ui/border.svg"); --art-edge-light:url("assets/maharashtra/ui/border-light.svg"); --art-hanging:url("assets/maharashtra/ui/hanging.svg");
+  --art-motif:url("assets/maharashtra/stickers/motif.svg"); --art-ghost:url("assets/maharashtra/stickers/motif-ghost.svg"); --art-doodles:url("assets/maharashtra/ui/doodles.svg");
+  --art-pay-food:url("assets/maharashtra/ui/pay-food.svg"); --art-pay-transport:url("assets/maharashtra/ui/pay-transport.svg"); --art-pay-shopping:url("assets/maharashtra/ui/pay-shopping.svg");
+  --art-pay-other:url("assets/maharashtra/ui/pay-other.svg");
+}
+:root[data-look="folk"] {
+  --shadow:0 1px 2px color-mix(in srgb,var(--ink) 6%,transparent),0 10px 26px color-mix(in srgb,var(--copy) 11%,transparent);
+}
+:root[data-look="folk"] body { background:var(--bg) var(--art-doodles) 0 0 / 300px auto; }
+:root[data-look="folk"] ::selection { background:var(--accent-soft); color:var(--ink); }
+
+/* Type: the serif carries headings, the sans carries figures and controls. */
+:root[data-look="folk"] :is(.section-heading,.coach-strip,.coach-feature,.settings-panel,.simulator,.category-picker,.empty-panel,.ai-recap,.dialog-header) h2 {
+  font-family:Georgia,"Nirmala UI",serif; font-weight:600; letter-spacing:-.02em; color:var(--accent-deep);
+}
+:root[data-look="folk"] .region-label { color:var(--accent); border:0; margin-left:6px; font-weight:500; }
+.region-caption {
+  display:inline-block; margin-bottom:8px; padding:3px 11px 4px; border-radius:20px;
+  background:var(--accent-deep); color:var(--hero-ink);
+  font:600 13px/1.5 "Nirmala UI",Latha,sans-serif;
+}
+
+/* Sidebar and top bar */
+:root[data-look="folk"] .sidebar {
+  background:var(--side) var(--art-ghost) center bottom 128px / 210px no-repeat;
+}
+:root[data-look="folk"] .sidebar::before {
+  top:0; bottom:auto; left:0; right:0; width:auto; height:16px; opacity:1;
+  background:var(--art-edge-light) 0 0 / 20px 16px repeat-x;
+}
+:root[data-look="folk"] .sidebar::after { display:none; }
+:root[data-look="folk"] .brand-mark img { width:42px; height:42px; }
+:root[data-look="folk"] .nav-item { transition:background-color .18s ease,color .18s ease,transform .18s ease; }
+:root[data-look="folk"] .sidebar .nav-item:not(.current):hover { background:color-mix(in srgb,var(--side-ink) 9%,transparent); color:var(--side-ink); transform:translateX(3px); }
+:root[data-look="folk"] .sidebar .nav-item.current { background:var(--ornament); color:var(--side); box-shadow:none; }
+:root[data-look="folk"] .side-bottom .nav-item { width:100%; }
+:root[data-look="folk"] .sidebar .count { background:var(--accent); color:var(--hero-ink); }
+:root[data-look="folk"] .topbar { background:var(--surface); border-bottom:0; z-index:2; }
+:root[data-look="folk"] .topbar::after {
+  top:100%; bottom:auto; height:13px; opacity:1; background:var(--art-edge) 0 0 / 16px 13px repeat-x;
+}
+:root[data-look="folk"] .main-content { padding-top:40px; }
+
+/* Page headers */
+:root[data-look="folk"] .scene-heading {
+  min-height:236px; padding:26px 32px; border:0; border-radius:24px; background:var(--sky); margin-bottom:20px;
+}
+:root[data-look="folk"] .scene-heading::before { display:none; }
+:root[data-look="folk"] .scene-heading::after {
+  bottom:auto; top:0; height:34px; opacity:1; background:var(--art-hanging) 0 -2px / 62px auto repeat-x;
+}
+:root[data-look="folk"] .scene-art { width:62%; object-position:center 62%; mask-image:none; }
+:root[data-look="folk"] .scene-copy { width:46%; padding-top:18px; }
+:root[data-look="folk"] .scene-copy h1 { color:var(--accent-deep); }
+:root[data-look="folk"] .scene-copy p { color:var(--copy); }
+:root[data-look="folk"] .scene-actions .date-chip { background:var(--surface); }
+
+/* Panels */
+:root[data-look="folk"] :is(.section-panel,.goal-panel,.category-picker,.empty-panel) { background-image:none; border-radius:20px; }
+:root[data-look="folk"] :is(.lower-grid,.weekly-coach-grid) > .section-panel:first-child::after,
+:root[data-look="folk"] .recap-trend::after,
+:root[data-look="folk"] .goal-panel::after { display:none; }
+:root[data-look="folk"] .report-panel::before {
+  height:10px; opacity:1; background:var(--art-edge) 0 0 / 12.6px 10px repeat-x;
+}
+:root[data-look="folk"] .report-panel { padding-top:30px; }
+:root[data-look="folk"] .demo-notice { background:var(--surface); border-style:dashed; border-color:var(--control); }
+:root[data-look="folk"] .balance-panel { background:linear-gradient(115deg,var(--hero),var(--hero-end)); border-radius:24px; min-height:248px; }
+:root[data-look="folk"] .balance-panel::before { inset:9px; border-color:color-mix(in srgb,var(--ornament) 45%,transparent); border-radius:17px; z-index:1; }
+:root[data-look="folk"] .balance-content { padding:32px 34px; }
+:root[data-look="folk"] .balance-art:has(.everyday-pattern) { width:58%; opacity:1; mask-image:none; }
+:root[data-look="folk"] .goal-panel { border-radius:24px; padding:26px; }
+:root[data-look="folk"] .goal-panel h2 { color:var(--accent-deep); max-width:calc(100% - 104px); overflow-wrap:anywhere; }
+:root[data-look="folk"] .goal-art { width:112px; height:112px; right:14px; top:14px; }
+:root[data-look="folk"] .goal-art:has(img) { opacity:1; }
+:root[data-look="folk"] .progress-track { height:12px; }
+:root[data-look="folk"] .progress-track i { background:var(--leaf); }
+
+/* Coach, with the Thanjavur doll as host */
+.coach-doll { width:86px; height:86px; flex:none; margin:-22px -4px -10px -6px; }
+:root[data-look="folk"] :is(.coach-strip,.coach-feature) { border-color:var(--control); border-radius:20px; margin-top:34px; padding:14px 22px; }
+:root[data-look="folk"] .coach-feature { margin-bottom:20px; }
+:root[data-look="folk"] :is(.coach-strip,.coach-feature) p { color:var(--copy); }
+
+/* Charts */
+:root[data-look="folk"] .bar-space i { background:var(--bar); border:0; border-radius:9px 9px 0 0; }
+:root[data-look="folk"] .bar-space i.today { background-color:var(--accent); }
+:root[data-look="folk"] .chart-column small { color:var(--muted); font-weight:600; }
+:root[data-look="folk"] .chart-area { fill:var(--bar); fill-opacity:.2; }
+:root[data-look="folk"] .chart-weave-area { opacity:.6; }
+:root[data-look="folk"] .chart-line { stroke:var(--accent); }
+:root[data-look="folk"] .chart-underlay { stroke:var(--bar); opacity:.4; }
+:root[data-look="folk"] .chart-dot { fill:var(--accent-deep); stroke:var(--surface); }
+:root[data-look="folk"] .chart-grid line { stroke:var(--line); }
+:root[data-look="folk"] .category-track .food { background-color:var(--food-ink); }
+:root[data-look="folk"] .category-track .transport { background-color:var(--transport-ink); }
+:root[data-look="folk"] .category-track .shopping { background-color:var(--shopping-ink); }
+:root[data-look="folk"] .category-track .other { background-color:var(--other-ink); }
+:root[data-look="folk"] .recap-overview { border-radius:20px; box-shadow:var(--shadow); }
+:root[data-look="folk"] .recap-overview strong { color:var(--accent-deep); }
+
+/* Controls */
+:root[data-look="folk"] :is(.primary,.light-button,.outline-button,.secondary) {
+  background-image:none; border-radius:13px; transition:transform .16s ease,box-shadow .16s ease,background-color .16s ease;
+}
+:root[data-look="folk"] .primary { box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ornament) 55%,transparent),0 3px 0 var(--hero-edge); }
+:root[data-look="folk"] .light-button { background-color:var(--ornament); color:var(--side); box-shadow:0 3px 0 var(--ornament-edge); }
+:root[data-look="folk"] :is(.outline-button,.secondary,.date-chip,input,select) { background-image:none; border-color:var(--control); }
+:root[data-look="folk"] :is(.primary,.light-button):not(:disabled):hover { filter:brightness(1.06); transform:translateY(-1px); }
+:root[data-look="folk"] :is(.primary,.light-button):not(:disabled):active { transform:translateY(2px); box-shadow:none; }
+:root[data-look="folk"] :is(.outline-button,.secondary,.icon-button):hover { filter:none; background-color:var(--accent-soft); }
+:root[data-look="folk"] :is(input,select) { border-radius:12px; }
+:root[data-look="folk"] input[type="number"] { border-color:var(--control); box-shadow:none; }
+:root[data-look="folk"] :is(input,select,button,[tabindex]):focus-visible { outline-color:var(--focus); }
+:root[data-look="folk"] .expense-row { transition:background-color .16s ease; border-radius:0; }
+:root[data-look="folk"] .expense-row:hover,
+:root[data-look="folk"] .pick-row:hover { filter:none; background:var(--hover); box-shadow:-10px 0 0 var(--hover),10px 0 0 var(--hover); }
+:root[data-look="folk"] .category-icon { border-radius:50%; color:var(--ink); }
+:root[data-look="folk"] dialog {
+  background:var(--surface) var(--art-edge) 0 0 / 20px 16px repeat-x; border-radius:22px; padding-top:32px;
+}
+:root[data-look="folk"] .dialog-header h2::after { background-image:var(--art-motif); width:34px; height:34px; }
+
+:root[data-look="folk"] dialog::backdrop { background:color-mix(in srgb,var(--side) 62%,transparent); }
+
+/* Inbox */
+:root[data-look="folk"] .swipe-area { background:var(--surface-alt); border-radius:24px; }
+:root[data-look="folk"] .swipe-card.payment-card { background-color:var(--accent-soft); border-color:var(--control); border-radius:20px; color:var(--ink); }
+:root[data-look="folk"] .payment-food { background-image:var(--art-pay-food); }
+:root[data-look="folk"] .payment-transport { background-image:var(--art-pay-transport); }
+:root[data-look="folk"] .payment-shopping { background-image:var(--art-pay-shopping); }
+:root[data-look="folk"] .payment-other { background-image:var(--art-pay-other); }
+:root[data-look="folk"] .swipe-card.payment-card { background-size:cover; background-position:right bottom; padding-top:40px; }
+:root[data-look="folk"] .payment-card .payment-card-mark { top:42px; }
+:root[data-look="folk"] .empty-art { width:150px; height:150px; }
+:root[data-look="folk"] .report-empty-art { width:110px; aspect-ratio:1; }
+
+/* Onboarding and theme picker */
+:root[data-look="folk"] .welcome-art { background:var(--side); }
+:root[data-look="folk"] .welcome-art::after { height:19px; opacity:1; background:var(--art-edge-light) 0 0 / 24px 19px repeat-x; transform:scaleY(-1); }
+:root[data-look="folk"] .heritage-collage.editorial-hero { border-radius:20px; border:0; }
+:root[data-look="folk"] .settings-panel .theme-choices { margin-top:14px; }
+:root[data-look="folk"] .theme-choice { border-radius:16px; }
+:root[data-look="folk"] .theme-art { border-radius:11px; }
+
+/* Arriving on a page */
+@keyframes arrive { from { opacity:0; transform:translateY(10px); } }
+:root[data-look="folk"] .arriving > * { animation:arrive .38s cubic-bezier(.2,.8,.2,1) backwards; }
+:root[data-look="folk"] .arriving > :nth-child(2) { animation-delay:.05s; }
+:root[data-look="folk"] .arriving > :nth-child(n+3) { animation-delay:.1s; }
+
+@media (max-width:1050px) {
+  :root[data-look="folk"] .sidebar { background-size:170px; }
+  :root[data-look="folk"] .balance-art:has(.everyday-pattern) { width:62%; height:148px; top:auto; bottom:0; }
+}
+@media (min-width:761px) and (max-width:1050px) {
+  :root[data-look="folk"] .goal-panel { padding:22px 20px; }
+  :root[data-look="folk"] .goal-panel h2 { font-size:20px; max-width:calc(100% - 58px); }
+  :root[data-look="folk"] .goal-art { width:70px; height:70px; right:8px; top:42px; }
+}
+@media (max-width:760px) {
+  :root[data-look="folk"] .main-content { padding-top:30px; }
+  :root[data-look="folk"] .scene-heading { padding:40px 20px 0; border-radius:22px; }
+  :root[data-look="folk"] .scene-copy { width:100%; padding:0 0 4px; }
+  :root[data-look="folk"] .scene-art { width:calc(100% + 40px); height:176px; object-position:72% 70%; position:relative; margin-top:-38px; }
+  :root[data-look="folk"] .balance-panel { min-height:222px; }
+  :root[data-look="folk"] .balance-content { padding:28px 26px; }
+  :root[data-look="folk"] .goal-panel { min-height:176px; padding:22px; }
+  :root[data-look="folk"] .coach-doll { width:72px; height:72px; }
+  :root[data-look="folk"] .welcome-art { min-height:176px; }
+  :root[data-look="folk"] .welcome-illustration { opacity:1; width:142px; top:26px; right:10px; }
+  :root[data-look="folk"] .heritage-collage.editorial-hero { width:142px; border-radius:10px; box-shadow:none; }
+  :root[data-look="folk"] .welcome-caption { padding-bottom:22px; max-width:calc(100% - 140px); }
+  :root[data-look="folk"] .welcome-caption h1 { font-size:29px; }
+  :root[data-look="folk"] .bottom-nav { border-top:2px solid var(--ornament); }
+  :root[data-look="folk"] .bottom-nav .nav-item.current { background:var(--accent-deep); color:var(--hero-ink); }
+  :root[data-look="folk"] .bottom-nav .count { background:var(--accent); color:var(--hero-ink); }
+}
+
+/* Region-specific touches */
+:root[data-theme="bengal"] .balance-panel::before { border-color:rgba(255,246,232,.5); }
