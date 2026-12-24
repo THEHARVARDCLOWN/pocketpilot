@@ -14,16 +14,58 @@ Issues found while checking the app on the `improve/ui-quality` branch, ranked b
 | Medium | Expenses could be dated in the future, and amounts could be impossibly large | Forms explain the limit and refuse the value |
 | Medium | History took about 300 ms to redraw per key typed with 1,000 expenses | Date formatting and grouping are faster, and off-screen days are not laid out |
 
-## Open
+### Round 2
 
-| Impact | Issue |
-|---|---|
-| High | Labels on the monthly chart are about 7 px tall on phones |
-| Medium | Setup is filled in with sample amounts, so a new user can save someone else's numbers |
-| Medium | "Edit goal", "View all" and the sample links are only 17 px tall |
-| Medium | Regional field labels are 9 px and the tagline is 10 px |
-| Low | "Explore the sample dashboard" is offered when editing a real budget |
+| Impact | Issue | Fix |
+|---|---|---|
+| High | Monthly chart labels were about 6 px tall on phones | Phones get a narrower chart with readable labels, and a rounded scale |
+| Medium | Setup was filled in with sample amounts, which a new user could save as their own | Fields start empty with examples, and Back keeps what was typed |
+| Medium | "Edit goal", "View all" and the sample links were 17 px tall | They are at least 27 px tall, in the same positions |
+| Medium | Regional field labels were 9 px and the tagline 10 px | Raised to 12 px and 11 px |
+| Low | "Explore the sample dashboard" was offered while editing a real budget | It now says "Keep my current budget" |
+
+### Round 3
+
+| Impact | Issue | Fix |
+|---|---|---|
+| Medium | Field borders had 1.4 to 2.2 to 1 contrast, below the 3 to 1 guideline | Darker borders mixed from each theme's own colours |
+| Medium | The local server closed the connection when an AI provider sent an unexpected reply | It returns a clear error |
+| Medium | The local server answered requests sent by other websites, and listed its folders | Only this computer's own page is answered, and folders are not listed |
+| Low | A long name without spaces widened the page in the Neutral theme | Long names wrap |
+
+### Round 4
+
+| Impact | Issue | Fix |
+|---|---|---|
+| High | Two open tabs overwrote each other's expenses | A change in one tab is picked up by the other |
+| Medium | "Saved" messages hid the warning that saving had failed | The warning is always shown |
+| Medium | Keyboard focus was lost while AI was generating | The button keeps focus while it shows progress |
+| Medium | Android's payment review accepted impossible amounts and future dates | Same limits as the other forms |
+| Low | The hosted build stopped in a OneDrive folder | It clears old files without deleting read-only folders |
+
+### Round 5
+
+A full check found no high or medium issues, so the loop stopped.
 
 ## Skipped
 
-None yet.
+| Impact | Issue | Why |
+|---|---|---|
+| Medium | Expenses added while exploring the sample are cleared when setup finishes, without a warning | Needs a decision: keep them, ask, or leave as it is |
+| Low | The Undo message disappears after 6.5 seconds | Needs a decision on how long it should stay |
+| Low | `styles.css` still has rules for earlier Tamil artwork that `regional.css` replaces | Little gain for the risk of changing how a theme looks |
+| Not checked | Screen readers, and the updated app on a real Android phone | Neither was available here. The Android app builds and its pages were tested with a stand-in for the phone |
+
+## Skills used
+
+Installed in `.claude/skills/`, which is not committed.
+
+- Official, from [anthropics/skills](https://github.com/anthropics/skills): `frontend-design` and `webapp-testing`. The second one's scripts need Playwright, which is not installed, so its method was followed with `work/check_ui.mjs`.
+- Written for this project: `accessibility-check`, `performance-check`, `security-check` and `code-quality-check`. The official security and code review plugins depend on hooks and several agents, so they do not work as copied skill folders.
+
+Third-party skills to consider, not installed:
+
+| Link | Purpose | Risks |
+|---|---|---|
+| [addyosmani/web-quality-skills](https://github.com/addyosmani/web-quality-skills) | Accessibility, performance, Core Web Vitals and best practices. MIT licence | Not from Anthropic. Some advice assumes a build step or public search ranking |
+| [vercel-labs/agent-skills](https://github.com/vercel-labs/agent-skills), `web-design-guidelines` only | Checks interface code against a published set of rules | Not from Anthropic. GitHub detects no licence, and other skills there can deploy to Vercel |
