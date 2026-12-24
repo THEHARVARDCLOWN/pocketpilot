@@ -39,7 +39,7 @@ button:hover { filter:brightness(.97); }
 .brand { display:flex; align-items:center; gap:11px; font-weight:750; font-size:23px; letter-spacing:-1.1px; line-height:1.1; }
 .brand-mark { display:grid; place-items:center; width:40px; height:40px; color:var(--ornament); flex:none; }
 .brand-mark svg { width:40px; height:40px; }
-.brand small { display:block; color:var(--side-muted); font-size:10px; font-weight:500; letter-spacing:1.1px; text-transform:uppercase; margin-top:5px; }
+.brand small { display:block; color:var(--side-muted); font-size:11px; font-weight:500; letter-spacing:.6px; text-transform:uppercase; margin-top:5px; }
 .side-nav { margin-top:51px; display:grid; gap:7px; }
 .nav-item { display:flex; align-items:center; gap:13px; text-align:left; padding:13px 15px; border-radius:10px; font-weight:600; font-size:15px; }
 .sidebar .nav-item { color:var(--side-muted); }
@@ -158,7 +158,7 @@ button:hover { filter:brightness(.97); }
 label { display:grid; gap:7px; font-weight:650; font-size:14px; }
 input,select { width:100%; min-width:0; border:1px solid var(--line); border-radius:9px; background:var(--surface); color:var(--ink); padding:11px 12px; }
 .section-heading select { width:auto; max-width:160px; }
-.form-row { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.form-row { display:grid; align-items:end; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 form > label,form > .form-row { margin-bottom:15px; }
 .form-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:20px; }
 dialog { width:min(460px,calc(100% - 28px)); padding:23px; border:1px solid var(--line); border-radius:18px; background:var(--surface); color:var(--ink); box-shadow:0 20px 60px rgba(0,0,0,.2); }
@@ -261,7 +261,6 @@ button:disabled { opacity:.55; cursor:not-allowed; }
   .hero-grid,.lower-grid,.inbox-layout { grid-template-columns:1fr; gap:13px; }
   .recap-grid { grid-template-columns:1fr; }
   .recap-overview > div { padding:12px 10px; }
-  .monthly-chart text { font-size:14px; }
   .balance-panel { min-height:205px; }
   .balance-content { padding:22px; }
   .goal-panel { min-height:160px; padding:18px; }
@@ -545,3 +544,11 @@ button:disabled { opacity:.55; cursor:not-allowed; }
 }
 /* Long histories: days that are off screen are not laid out. */
 .day-group { content-visibility:auto; contain-intrinsic-size:auto 240px; }
+/* Text links are easy to tap without moving what is around them. */
+.demo-notice button,.link-button,.text-button { min-height:28px; margin-block:-5px; padding-block:5px; }
+.goal-panel .link-button { margin:5px 0 -5px; }
+label .region-label { font-size:12px; }
+.day-group .expense-row:focus-visible { outline-offset:-3px; }
+.text-button.explore { margin-top:17px; }
+@media (min-width:601px) and (max-width:900px) { .monthly-chart text { font-size:14px; } }
+@media (max-width:360px) { .monthly-chart text { font-size:14px; } }

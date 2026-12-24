@@ -60,6 +60,10 @@ const inspect = `const inspect = where => {
     const box = el.getBoundingClientRect();
     if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow === 'hidden' && el.clientWidth) add('cut off "' + label(el) + '"');
   }
+  for (const text of root.querySelectorAll('.monthly-chart text,.bar-chart text')) {
+    const px = parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM().a;
+    if (px < 10) add('chart label ' + px.toFixed(1) + 'px');
+  }
   return found;
 };`;
 const pages = ['home', 'inbox', 'coach', 'recap', 'history', 'settings'];
@@ -131,6 +135,17 @@ try {
   await run(`const s = seed(); s.setup = true; s.expenses[0].amount = 'abc'; localStorage.removeItem(key + '-damaged'); localStorage.setItem(key, JSON.stringify(s));`); await open('/');
   if (!await run(`return localStorage.getItem(key + '-damaged')?.includes('abc') && state.expenses.length >= 4`)) broken.push('the unreadable original was not kept');
   check('damaged saved data is survived', broken);
+
+  await run('localStorage.clear()'); await open('/');
+  check('setup starts empty and keeps typing after Back', await run(`const q = s => document.querySelector(s), bad = [];
+    q('[name=name]').value = 'Meera'; q('#setup-form').requestSubmit();
+    if (q('[name=target]').value || q('[name=income]').value) bad.push('sample amounts are filled in');
+    q('[name=target]').value = 900; q('[data-action=setup-back]').click(); q('#setup-form').requestSubmit(); if (q('[name=target]').value !== '900') bad.push('the goal was lost');
+    q('[name=aim]').value = 'Bicycle'; q('[name=income]').value = 1000; q('[name=reserve]').value = 2000; q('#setup-form').requestSubmit();
+    if (!q('[name=reserve]').validationMessage) bad.push('a reserve above the income is accepted');
+    q('[name=reserve]').value = 200; q('[name=reserve]').dispatchEvent(new Event('input', {bubbles:true})); q('#setup-form').requestSubmit(); q('#setup-form').requestSubmit();
+    if (view !== 'home' || state.demo || state.profile.name !== 'Meera' || state.profile.target !== 90000 || state.expenses.length) bad.push('the budget was not saved: ' + JSON.stringify(state.profile));
+    return bad;`));
 
   // Forms refuse values that would spoil the budget
   await fresh(); await open('/'); errors.length = 0;

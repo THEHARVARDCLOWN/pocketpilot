@@ -149,7 +149,9 @@ function addDemoMonthHistory() {
 addDemoMonthHistory();
 let view = state.setup ? 'home' : 'welcome';
 let welcomeStep = 0;
-let draft = {...state.profile, name:state.setup ? state.profile.name : '', aim:state.setup ? state.profile.aim : '', theme:state.theme};
+// Setup starts empty for a new budget. Sample figures are never offered as the user's own.
+const newDraft = () => state.demo ? {name:'', aim:'', target:null, saved:0, income:null, reserve:null, theme:state.theme} : {...state.profile, theme:state.theme};
+let draft = newDraft();
 let lastAction = null;
 let filter = 'all';
 let search = '';
@@ -396,13 +398,20 @@ function regionLabel(word) {
   const {words, lang} = themes[document.documentElement.dataset.theme] || {};
   return words ? `<span class="region-label" lang="${lang}">${words[word]}</span>` : '';
 }
+// Going back keeps what has been typed on the goal step.
+function keepGoalFields() {
+  const fields = document.getElementById('setup-form')?.elements;
+  if (welcomeStep !== 1 || !fields) return;
+  draft.aim = fields.aim.value;
+  for (const field of ['target','saved','income','reserve']) draft[field] = fields[field].value === '' ? null : amountToPaise(fields[field].value);
+}
 function welcome() {
   const steps = ['Your name','Your goal','Your theme'];
   let fields = '';
   if (welcomeStep === 0) fields = `<label>Your name<input name="name" maxlength="40" required ${notBlank} value="${escapeText(draft.name)}" placeholder="Your first name"></label><p class="field-hint">A nickname works too.</p>`;
-  if (welcomeStep === 1) fields = `<label>What are you saving for?<input name="aim" maxlength="60" required ${notBlank} value="${escapeText(draft.aim)}"></label><div class="form-row"><label>Goal amount (₹)<input name="target" type="number" min="1" max="${maxRupees}" step="0.01" required value="${draft.target/100}"></label><label>Saved so far (₹)<input name="saved" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.saved/100}"></label></div><div class="form-row"><label>Weekly money (₹)<input name="income" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.income/100}"></label><label>Weekly savings reserve (₹)<input name="reserve" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.reserve/100}"></label></div>`;
+  if (welcomeStep === 1) fields = `<label>What are you saving for?<input name="aim" maxlength="60" required ${notBlank} value="${escapeText(draft.aim)}" placeholder="e.g. New headphones"></label><div class="form-row"><label>Goal amount (₹)<input name="target" type="number" min="1" max="${maxRupees}" step="0.01" required value="${draft.target === null ? '' : draft.target/100}" placeholder="e.g. 1500"></label><label>Saved so far (₹)<input name="saved" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.saved === null ? '' : draft.saved/100}" placeholder="e.g. 0"></label></div><div class="form-row"><label>Weekly money (₹)<input name="income" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.income === null ? '' : draft.income/100}" placeholder="e.g. 2500"></label><label>Weekly savings reserve (₹)<input name="reserve" type="number" min="0" max="${maxRupees}" step="0.01" required value="${draft.reserve === null ? '' : draft.reserve/100}" placeholder="e.g. 500"></label></div>`;
   if (welcomeStep === 2) fields = themeChoices(draft.theme,'draft-theme');
-  app.innerHTML = `<div class="welcome-shell"><aside class="welcome-art">${brand()}<div class="welcome-illustration">${welcomeArt()}</div><div class="welcome-caption"><h1>Make room for<br>your goals.</h1><p>A student budget companion for everyday payments and weekly savings.</p></div></aside><main class="welcome-form"><div class="setup-inner"><div class="step-track">${steps.map((step,index) => `<span class="${index <= welcomeStep ? 'active' : ''}"><i></i>${step}</span>`).join('')}</div><h2 tabindex="-1" data-page-title>${['What should we call you?','Set your savings goal','Choose your theme'][welcomeStep]}</h2><p class="intro">${['Your name personalizes your dashboard.','Set a weekly budget and a goal to work toward.','You can switch themes anytime in settings.'][welcomeStep]}</p><form id="setup-form">${fields}<div class="form-actions">${welcomeStep ? '<button type="button" class="secondary" data-action="setup-back">Back</button>' : ''}<button class="primary" type="submit">${welcomeStep === 2 ? 'Create my budget' : 'Continue'} ${icon('arrow',18)}</button></div></form><button class="text-button explore" data-action="explore">Explore the sample dashboard</button></div></main></div>`;
+  app.innerHTML = `<div class="welcome-shell"><aside class="welcome-art">${brand()}<div class="welcome-illustration">${welcomeArt()}</div><div class="welcome-caption"><h1>Make room for<br>your goals.</h1><p>A student budget companion for everyday payments and weekly savings.</p></div></aside><main class="welcome-form"><div class="setup-inner"><div class="step-track">${steps.map((step,index) => `<span class="${index <= welcomeStep ? 'active' : ''}"><i></i>${step}</span>`).join('')}</div><h2 tabindex="-1" data-page-title>${['What should we call you?','Set your savings goal','Choose your theme'][welcomeStep]}</h2><p class="intro">${['Your name personalizes your dashboard.','Set a weekly budget and a goal to work toward.','You can switch themes anytime in settings.'][welcomeStep]}</p><form id="setup-form">${fields}<div class="form-actions">${welcomeStep ? '<button type="button" class="secondary" data-action="setup-back">Back</button>' : ''}<button class="primary" type="submit">${welcomeStep === 2 ? 'Create my budget' : 'Continue'} ${icon('arrow',18)}</button></div></form><button class="text-button explore" data-action="explore">${state.demo ? 'Explore the sample dashboard' : 'Keep my current budget'}</button></div></main></div>`;
 }
 const navItems = [
   ['home','Home','home'],['inbox','Inbox','inbox'],['coach','Coach','coach'],['recap','Recap','recap'],['history','History','history']
@@ -628,10 +637,16 @@ function monthSummary(month) {
   );
   return {total, count:entries.length, byCategory, daily, elapsed};
 }
+const narrowScreen = globalThis.matchMedia?.('(max-width:600px)');
+narrowScreen?.addEventListener?.('change', () => { if (view === 'recap' && !dialog.open) render(); });
 function monthlyChart(summary) {
   const {daily, elapsed} = summary;
-  const left = 65, right = 696, top = 18, bottom = 172;
-  const max = Math.max(10000,...daily);
+  // Phones get a narrower drawing, so the labels stay a readable size.
+  const width = narrowScreen?.matches ? 340 : 720;
+  const left = width === 340 ? 50 : 65, right = width - (width === 340 ? 10 : 24), top = 18, bottom = 172;
+  // Round the scale up to a tidy number of rupees, such as ₹500 or ₹2,000.
+  const most = Math.max(100,...daily.map(amount => amount/100)), power = 10 ** Math.floor(Math.log10(most));
+  const max = [1,2,4,5,10].find(step => step*power >= most) * power * 100;
   const x = day => left + day / (daily.length-1) * (right-left);
   const y = value => bottom - value/max * (bottom-top);
   const points = daily.slice(0,elapsed).map((value,index) => [x(index),y(value)]);
@@ -648,7 +663,7 @@ function monthlyChart(summary) {
     : themes[state.theme].look === 'folk'
     ? `<defs><pattern id="chart-weave" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0 l10 10 M-5 5 l10 10 M5-5 l10 10" stroke="#b28b50" stroke-width="1" opacity=".35"/></pattern></defs><path class="chart-weave-area" d="${area}"/><path class="chart-underlay" d="${line}"/>`
     : '';
-  return `<svg class="monthly-chart" viewBox="0 0 720 210" role="img" aria-label="Daily spending for ${monthSummaryLabel(recapMonth)}. Total ${money(summary.total)}."><g class="chart-grid">${grid}</g><path class="chart-area" d="${area}"/>${woven}<path class="chart-line" pathLength="1" d="${line}"/>${dots}<g class="chart-ticks">${ticks}</g></svg>`;
+  return `<svg class="monthly-chart" viewBox="0 0 ${width} 210" role="img" aria-label="Daily spending for ${monthSummaryLabel(recapMonth)}. Total ${money(summary.total)}."><g class="chart-grid">${grid}</g><path class="chart-area" d="${area}"/>${woven}<path class="chart-line" pathLength="1" d="${line}"/>${dots}<g class="chart-ticks">${ticks}</g></svg>`;
 }
 function monthSummaryLabel(month) {
   return new Date(month + '-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
@@ -914,8 +929,8 @@ document.addEventListener('click', event => {
   if (action === 'draft-theme') { draft.theme = id; render(); }
   if (action === 'filter') { filter = id; render(); }
   if (action === 'clear-filters') { filter = 'all'; search = ''; render(); }
-  if (action === 'setup-back') { welcomeStep = Math.max(0,welcomeStep-1); render(); }
-  if (action === 'setup') { draft = {...state.profile,theme:state.theme}; welcomeStep = 0; go('welcome'); render(); }
+  if (action === 'setup-back') { keepGoalFields(); welcomeStep = Math.max(0,welcomeStep-1); render(); }
+  if (action === 'setup') { draft = newDraft(); welcomeStep = 0; go('welcome'); render(); }
   if (action === 'explore') { state.setup = true; persist(); go('home',true); render(); }
   if (action === 'add-expense') expenseDialog();
   if (action === 'simulate') expenseDialog(null,true);
