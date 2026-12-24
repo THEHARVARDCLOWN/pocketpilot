@@ -186,8 +186,15 @@ function toast(message, undo = false) {
   const element = document.getElementById('toast');
   element.innerHTML = `${escapeText(message)}${undo ? '<button data-action="undo">Undo</button>' : ''}`;
   element.classList.add('visible');
+  hideToastLater(undo ? 10000 : 6500);
+}
+// The message waits while it is being pointed at or has keyboard focus, so Undo is not missed.
+function hideToastLater(delay) {
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => element.classList.remove('visible'), 6500);
+  toastTimer = setTimeout(() => {
+    const element = document.getElementById('toast');
+    if (element.matches?.(':hover,:focus-within')) hideToastLater(2000); else element.classList.remove('visible');
+  }, delay);
 }
 function weekExpenses() {
   const week = weekInfo();
@@ -421,7 +428,7 @@ function navButton([id,label,shape]) {
   return `<button class="nav-item ${view === id ? 'current' : ''}" data-action="navigate" data-id="${id}" ${view === id ? 'aria-current="page"' : ''}>${icon(shape)}<span>${label}</span>${id === 'inbox' && state.pending.length ? `<b class="count">${state.pending.length}</b>` : ''}</button>`;
 }
 function sidebar() {
-  return `<aside class="sidebar">${brand()}<nav class="side-nav" aria-label="Main navigation">${navItems.map(navButton).join('')}</nav><div class="side-bottom"><button class="nav-item ${view === 'settings' ? 'current' : ''}" data-action="navigate" data-id="settings">${icon('settings')}<span>Settings</span></button><div class="profile"><span class="avatar">${escapeText(state.profile.name.slice(0,1).toUpperCase())}</span><span><strong>${escapeText(state.profile.name)}</strong><small>${state.demo ? 'Sample profile' : 'Student profile'}</small></span></div></div></aside>`;
+  return `<aside class="sidebar">${brand()}<nav class="side-nav" aria-label="Main navigation">${navItems.map(navButton).join('')}</nav><div class="side-bottom"><button class="nav-item ${view === 'settings' ? 'current' : ''}" data-action="navigate" data-id="settings" ${view === 'settings' ? 'aria-current="page"' : ''}>${icon('settings')}<span>Settings</span></button><div class="profile"><span class="avatar">${escapeText(state.profile.name.slice(0,1).toUpperCase())}</span><span><strong>${escapeText(state.profile.name)}</strong><small>${state.demo ? 'Sample profile' : 'Student profile'}</small></span></div></div></aside>`;
 }
 const pageNames = {welcome:'Set up your budget', home:'Dashboard', inbox:'Expense inbox', coach:'Budget coach', recap:'Monthly recap', history:'Transaction history', settings:'Settings'};
 function topbar() {
@@ -558,7 +565,7 @@ function home() {
   return `${pageHeading('home', `Hi, ${state.profile.name}.`, 'Here’s your budget at a glance.',
     `<span class="date-chip">${icon('calendar',17)} ${dateLabel(week.start)} – ${dateLabel(week.end)}</span>`)}
     ${state.demo ? '<div class="demo-notice"><span>Sample data is active.</span><button data-action="setup">Set up my own budget →</button></div>' : ''}
-    <div class="hero-grid"><section class="balance-panel"><div class="balance-art">${balanceArt(state.theme)}</div><div class="balance-content"><div class="panel-label">${icon('wallet',18)} Available to spend</div><div class="balance-amount">${money(available)}</div><p>${money(Math.round(Math.max(0,available)/week.remaining))} per day · ${week.remaining} days left</p><div class="budget-meter ${available < 0 ? 'over' : ''}"><span class="meter-track"><i style="width:${Math.min(100,used)}%"></i></span><small>${available < 0 ? `${money(-available)} over this week’s ${money(budget)}` : `${used}% of ${money(budget)} spent`}</small></div><button class="light-button" data-action="add-expense">${icon('plus',17)} Add expense</button></div></section>
+    <div class="hero-grid"><section class="balance-panel"><div class="balance-art">${balanceArt(state.theme)}</div><div class="balance-content"><div class="panel-label">${icon('wallet',18)} Available to spend</div><div class="balance-amount">${money(available)}</div><p>${money(Math.round(Math.max(0,available)/week.remaining))} per day · ${plural(week.remaining,'day')} left</p><div class="budget-meter ${available < 0 ? 'over' : ''}"><span class="meter-track"><i style="width:${Math.min(100,used)}%"></i></span><small>${available < 0 ? `${money(-available)} over this week’s ${money(budget)}` : `${used}% of ${money(budget)} spent`}</small></div><button class="light-button" data-action="add-expense">${icon('plus',17)} Add expense</button></div></section>
     <section class="goal-panel ${jarStage()}" style="--skip:${jarSkip()}ms"><div class="panel-label">${icon('target',19)} Savings goal</div><h2>${escapeText(state.profile.aim)}</h2><div class="goal-art">${savingsJar(state.theme,percent)}</div><div class="progress-track"><i style="width:${progress}%"></i></div><div class="goal-numbers"><strong>${money(state.profile.saved)}</strong><span>${percent >= 100 ? 'Goal reached!' : `${percent}% of ${money(state.profile.target)}`}</span></div><button class="link-button" data-action="edit-goal">Edit goal ${icon('arrow',15)}</button></section></div>
     <div class="lower-grid"><section class="section-panel"><div class="section-heading"><div><h2>Weekly spending ${regionLabel('weekly')}</h2><p>${money(spent)} spent this week</p></div></div>${chart()}</section>
     <section class="section-panel activity"><div class="section-heading"><div><h2>Recent expenses</h2><p>Your latest transactions</p></div><button class="link-button" data-action="navigate" data-id="history">View all ${icon('arrow',15)}</button></div>${recent.length ? recent.map(expenseRow).join('') : '<p class="empty">No expenses yet. Add one to get started.</p>'}</section></div>
@@ -675,7 +682,7 @@ function recap() {
   const text = generated || localRecap(recapMonth);
   const loading = recapLoading === recapMonth;
   return `${pageHeading('recap', 'Monthly recap', 'A closer look at your spending this month.',
-    `<label class="month-select">Recap month<input id="recap-month" type="month" value="${recapMonth}" max="${dateKey(new Date()).slice(0,7)}"></label>`)}
+    `<label class="month-select">Recap month<input id="recap-month" type="month" placeholder="YYYY-MM" value="${recapMonth}" max="${dateKey(new Date()).slice(0,7)}"></label>`)}
     <div class="recap-overview"><div><span>Total spent</span><strong>${money(summary.total)}</strong></div><div><span>Expenses</span><strong>${summary.count}</strong></div><div><span>Daily average</span><strong>${money(Math.round(summary.total / summary.elapsed))}</strong></div></div>
     <section class="section-panel recap-trend report-panel"><div class="section-heading"><div><h2>Daily spending ${regionLabel('spending')}</h2><p>${monthSummaryLabel(recapMonth)} · Amount spent each day</p></div></div>
     ${summary.count ? monthlyChart(summary) : `<div class="report-empty">${reportArt('empty-ledger','report-empty-art')}<p class="empty">No expenses recorded for this month.</p></div>`}</section>
@@ -756,8 +763,9 @@ function themeDialog() {
   showDialog('Choose a theme', `${themeChoices(state.theme,'theme')}<div class="form-actions"><button type="button" class="primary" data-action="close-dialog">Done</button></div>`, 'theme-form');
   dialog.classList.add('wide-dialog');
 }
-let shownPage = '';
+let shownPage = '', shownDay = '';
 function render() {
+  shownDay = dateKey(new Date());
   const page = view + (view === 'welcome' ? welcomeStep : ''), focused = focusedControl();
   applyTheme(view === 'welcome' ? draft.theme : state.theme);
   document.title = `${pageNames[view]} · PocketPilot`;
@@ -965,8 +973,11 @@ document.addEventListener('change', event => {
     aiProvider = event.target.value; apiKey = ''; apiModel = aiProviders[aiProvider].model;
     recaps.clear(); resetAICoach(); render();
   }
-  if (event.target.id === 'recap-month' && event.target.value) {
-    recapMonth = event.target.value; recapError = ''; render();
+  if (event.target.id === 'recap-month') {
+    // Some browsers show a plain text box here, so check what was entered.
+    const month = event.target.value.trim(), valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= dateKey(new Date()).slice(0,7);
+    if (valid) { recapMonth = month; recapError = ''; } else toast('Choose this month or an earlier one, such as 2026-05.');
+    render();
   }
 });
 document.addEventListener('submit', event => {
@@ -1045,7 +1056,14 @@ globalThis.addEventListener?.('storage', event => {
   if (view !== 'welcome' && !dialog.open) render();
 });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || (jarStart !== null && Date.now() - jarStart < jarTime)) return;
+  if (document.visibilityState !== 'visible') return;
+  const today = dateKey(new Date());
+  if (today !== shownDay && view !== 'welcome' && !dialog.open) {
+    // The app stayed open into a new day: refresh dates, and the month if it was the current one.
+    if (recapMonth === shownDay.slice(0,7)) recapMonth = today.slice(0,7);
+    render();
+  }
+  if ((jarStart !== null && Date.now() - jarStart < jarTime)) return;
   jarStart = null;
   if (view === 'home' && !dialog.open) render();
 });

@@ -45,7 +45,7 @@ Issues found while checking the app on the `improve/ui-quality` branch, ranked b
 
 ### Round 5
 
-A full check found no high or medium issues, so the loop stopped.
+A full check of the same areas found no high or medium issues. Later rounds looked at new areas.
 
 ### After the loop
 
@@ -53,11 +53,22 @@ A full check found no high or medium issues, so the loop stopped.
 |---|---|---|
 | Medium | Expenses added while exploring the sample were cleared when setup finished | They are kept. Only sample expenses and simulated payments are cleared |
 
+### Round 6
+
+| Impact | Issue | Fix |
+|---|---|---|
+| High | Settings could not be reached on a phone held sideways | The side menu scrolls, and Settings is also in the top bar |
+| Medium | Browsers that show the recap month as a text box accepted anything and displayed "NaN" | Months are checked, with a message that explains the format |
+| Medium | Windows high contrast mode hid the icons, bars and current page | They are visible, and artwork behind text is hidden |
+| Medium | Android could restart the page, losing typed details and the AI key, when split screen or dark mode changed | The app handles these changes without restarting |
+| Low | Dates stayed on yesterday when the app was left open overnight | Dates refresh when the app is opened again |
+| Low | The Undo message disappeared after 6.5 seconds | It stays for 10 seconds, and waits while pointed at or focused |
+| Low | Sunday said "1 days left" | It says "1 day left" |
+
 ## Skipped
 
 | Impact | Issue | Why |
 |---|---|---|
-| Low | The Undo message disappears after 6.5 seconds | Needs a decision on how long it should stay |
 | Low | `styles.css` still has rules for earlier Tamil artwork that `regional.css` replaces | Little gain for the risk of changing how a theme looks |
 | Not checked | Screen readers, and the updated app on a real Android phone | Neither was available here. The Android app builds and its pages were tested with a stand-in for the phone |
 

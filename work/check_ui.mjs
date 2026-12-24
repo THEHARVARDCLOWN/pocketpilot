@@ -213,6 +213,19 @@ try {
       if (!document.querySelector('[role=alert]') || document.activeElement !== button()) bad.push(page + ' does not explain the error or loses focus');
     } window.fetch = real; apiKey = ''; return bad;`));
 
+  await fresh(); await open('/');
+  check('recap refuses months that make no sense', await run(`const bad = []; view = 'recap'; const now = dateKey(new Date()).slice(0, 7);
+    for (const value of ['2099-05', 'hello', '2026-13', '']) { recapMonth = now; render(); const field = document.querySelector('#recap-month'); field.type = 'text'; field.value = value; field.dispatchEvent(new Event('change', {bubbles:true})); if (recapMonth !== now) bad.push('"' + value + '" was accepted'); }
+    return bad;`));
+  check('dates refresh when the app stays open overnight', await run(`const bad = [], Real = Date, at = time => { globalThis.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [time])); } static now() { return time; } }; };
+    at(new Real(2026, 11, 27, 22).getTime()); recapMonth = '2026-12'; view = 'home'; render(); if (!document.querySelector('.balance-content p').textContent.includes('1 day left')) bad.push('Sunday says ' + document.querySelector('.balance-content p').textContent);
+    state.expenses = [{id:'q', merchant:'x', amount:100, category:'food', date:'2026-12-27'}]; view = 'history'; render(); at(new Real(2027, 0, 1, 9).getTime()); document.dispatchEvent(new Event('visibilitychange'));
+    if (document.querySelector('.day-group h3').textContent.includes('Today')) bad.push('an old expense still says Today'); if (recapMonth !== '2027-01') bad.push('recap month stays at ' + recapMonth);
+    globalThis.Date = Real; return bad;`));
+  await size(844, 390, 1); await fresh(); await open('/');
+  check('Settings can be reached on a phone held sideways', await run(`return [...document.querySelectorAll('[data-id=settings]')].some(button => { const box = button.getBoundingClientRect(); return box.width && box.bottom <= innerHeight; })`));
+  await size(1280, 800, 1);
+
   // Speed
   const speed = await run(`const out = {}, day = new Date(); state = seed(); state.setup = true;
     state.expenses = Array.from({length:1000}, (_, i) => { const d = new Date(day); d.setDate(d.getDate() - i % 300); return {id:'x' + i, merchant:'Shop ' + i % 40, amount:1000 + i, category:categories[i % 4].id, date:dateKey(d)}; });
