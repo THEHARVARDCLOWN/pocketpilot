@@ -4,9 +4,11 @@ import argparse
 import json
 import math
 from functools import partial
+from http.client import HTTPException
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import HTTPError, URLError
+from urllib.error import HTTPError
+from urllib.parse import urlsplit
 from urllib.request import Request, urlopen
 
 
@@ -104,7 +106,22 @@ def weekly_data(data):
     }
 
 
+def is_local(address):
+    """True for this computer's own names, which other websites cannot use."""
+    try:
+        return urlsplit("//" + address).hostname in ("127.0.0.1", "localhost")
+    except ValueError:
+        return False
+
+
 class DemoHandler(SimpleHTTPRequestHandler):
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
+
+    def list_directory(self, path):
+        self.send_error(404, "File not found")
+
     def send_json(self, status, data):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(status)
@@ -116,6 +133,10 @@ class DemoHandler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ("/api/recap", "/api/weekly-coach"):
             self.send_json(404, {"error": "Unknown endpoint."})
+            return
+        origin = self.headers.get("Origin")
+        if not is_local(self.headers.get("Host", "localhost")) or (origin and not is_local(origin.partition("://")[2])):
+            self.send_json(403, {"error": "Open PocketPilot from this computer to use AI."})
             return
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -197,7 +218,8 @@ class DemoHandler(SimpleHTTPRequestHandler):
                 429: f"{provider_name} usage or rate limit reached. Try again later or check your account.",
             }
             self.send_json(502, {"error": messages.get(error.code, f"{provider_name} could not complete the request. Check the model name.")})
-        except (URLError, TimeoutError, ValueError):
+        except (OSError, HTTPException, ValueError, TypeError, AttributeError, KeyError, IndexError):
+            # No connection, or a reply in a shape this app does not know.
             self.send_json(502, {"error": f"Could not reach {provider_name}. Try again later."})
 
 

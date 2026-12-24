@@ -110,20 +110,18 @@ function cleanState(saved) {
     expenses:entries(saved.expenses).map(item => ({...item, category:category(item.category).id})), pending:entries(saved.pending)};
 }
 function readState() {
-  let raw = null;
+  let raw = null, clean = null, complete = false;
   try {
     raw = localStorage.getItem(key);
-    if (!raw) return seed();
     const saved = JSON.parse(raw);
     if (saved?.profile && Array.isArray(saved.expenses) && Array.isArray(saved.pending)) {
-      const clean = cleanState(saved);
-      // Keep a copy of the original when an entry could not be read.
-      if (clean.expenses.length + clean.pending.length < saved.expenses.length + saved.pending.length) localStorage.setItem(key + '-damaged', raw);
-      return clean;
+      clean = cleanState(saved);
+      complete = clean.expenses.length + clean.pending.length === saved.expenses.length + saved.pending.length;
     }
   } catch { /* Fall through to the sample data. */ }
-  try { if (raw) localStorage.setItem(key + '-damaged', raw); } catch { /* Storage is unavailable. */ }
-  return seed();
+  // Keep a copy of the original when any of it could not be read.
+  try { if (raw && !complete) localStorage.setItem(key + '-damaged', raw); } catch { /* Storage is full or unavailable. */ }
+  return clean || seed();
 }
 let state = readState();
 function addDemoMonthHistory() {

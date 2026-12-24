@@ -139,6 +139,7 @@ For Android, open `outputs/pocketpilot-android` in Android Studio or follow the 
 | Task | Command |
 |---|---|
 | Run the Python tests | `python -m unittest discover -s work -p "test_*.py"` |
+| Check every page in a real browser | `node work/check_ui.mjs` (needs Node 22+, and Edge or Chrome) |
 | Run the JavaScript tests | `node work/test_local_coach.js` and `node work/test_weekly_coach.js` |
 | Copy web changes into Android | `python work/sync_android_web.py` |
 | Build a static copy for any web host | `python work/build_hosted.py` |

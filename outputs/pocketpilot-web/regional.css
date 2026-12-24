@@ -284,3 +284,5 @@
   :root[data-theme="kerala"] .page-home .scene-art { width:52%; }
   :root[data-look="folk"] .page-home .scene-art { width:100%; left:15%; object-position:62% 100%; }
 }
+/* Field edges are dark enough to find on every paper colour. */
+:root[data-theme][data-look] :is(input,select) { border-color:color-mix(in srgb, var(--control,var(--line)) 20%, var(--muted)); }

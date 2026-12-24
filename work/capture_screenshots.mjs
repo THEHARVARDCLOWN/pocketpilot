@@ -1,79 +1,22 @@
 // Capture docs/screenshots from the running web app. Run from the repository root:
 //   node work/capture_screenshots.mjs
-// Needs Node 22+, and Edge or Chrome (set BROWSER to its path if it is not found).
-// The swipe clip also needs ffmpeg and is skipped without it.
+// Needs Node 22+, and Edge or Chrome. The swipe clip also needs ffmpeg and is skipped without it.
 // Every picture shows sample data on a fixed date, so reruns match.
-import {spawn, spawnSync} from 'node:child_process';
-import {createServer} from 'node:http';
-import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
-import {tmpdir} from 'node:os';
-import {extname, join, resolve, sep} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {mkdirSync, readFileSync, rmSync, writeFileSync} from 'node:fs';
+import {join, resolve} from 'node:path';
+import {openBrowser, wait} from './browser.mjs';
 
-const web = resolve('outputs/pocketpilot-web'), out = resolve('docs/screenshots');
-const browserPath = [process.env.BROWSER,
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Google/Chrome/Application/chrome.exe', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome', '/usr/bin/chromium'].find(path => path && existsSync(path));
-if (!browserPath) throw new Error('Set BROWSER to the path of Edge or Chrome.');
+const out = resolve('docs/screenshots');
 mkdirSync(out, {recursive:true});
-
-const types = {'.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png'};
-const composed = new Map();
-const server = createServer((request, response) => {
-  const path = decodeURIComponent(new URL(request.url, 'http://x').pathname);
-  if (composed.has(path)) { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end(composed.get(path)); return; }
-  const file = path.startsWith('/shots/') ? join(out, path.slice(7)) : join(web, path === '/' ? 'index.html' : path);
-  if (!(file.startsWith(web + sep) || file.startsWith(out + sep)) || !existsSync(file)) { response.statusCode = 404; response.end(); return; }
-  response.setHeader('Content-Type', types[extname(file)] || 'application/octet-stream');
-  response.end(readFileSync(file));
-});
-await new Promise(done => server.listen(0, '127.0.0.1', done));
-const base = `http://127.0.0.1:${server.address().port}`;
-
-const temp = mkdtempSync(join(tmpdir(), 'pocketpilot-shots-'));
-const browser = spawn(browserPath, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${join(temp, 'profile')}`,
-  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--hide-scrollbars', 'about:blank'], {stdio:['ignore', 'ignore', 'pipe']});
-const endpoint = await new Promise((done, fail) => {
-  let log = '';
-  browser.stderr.on('data', chunk => { log += chunk; const match = log.match(/ws:\/\/\S+/); if (match) done(match[0]); });
-  browser.on('exit', () => fail(new Error('Browser closed early.\n' + log)));
-  setTimeout(() => fail(new Error('Browser did not start.')), 20000).unref();
-});
-const socket = new WebSocket(endpoint);
-await new Promise((done, fail) => { socket.onopen = done; socket.onerror = fail; });
-let nextId = 0, session;
-const waiting = new Map();
-socket.onmessage = ({data}) => {
-  const message = JSON.parse(data), entry = waiting.get(message.id);
-  if (!entry) return;
-  waiting.delete(message.id);
-  message.error ? entry.fail(new Error(message.error.message)) : entry.done(message.result);
-};
-const send = (method, params = {}) => new Promise((done, fail) => {
-  waiting.set(++nextId, {done, fail});
-  socket.send(JSON.stringify({id:nextId, method, params, sessionId:session}));
-});
-const wait = ms => new Promise(done => setTimeout(done, ms));
-async function run(expression) {
-  const result = await send('Runtime.evaluate', {expression:`(async () => {${expression}})()`, awaitPromise:true, returnByValue:true});
-  if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description || result.exceptionDetails.text);
-  return result.result.value;
-}
-const size = (width, height, scale = 2) => send('Emulation.setDeviceMetricsOverride', {width, height, deviceScaleFactor:scale, mobile:false});
-const motion = value => send('Emulation.setEmulatedMedia', {features:[{name:'prefers-reduced-motion', value}, {name:'prefers-color-scheme', value:'light'}]});
-async function image(format = 'webp', quality = 88) {
-  return Buffer.from((await send('Page.captureScreenshot', {format, ...(format === 'png' ? {} : {quality})})).data, 'base64');
-}
-async function open(path) {
-  await send('Page.navigate', {url:base + path});
-  for (let i = 0; i < 100; i++) { await wait(50); if (await run(`return document.readyState === 'complete' && location.pathname === ${JSON.stringify(path)}`)) return; }
-  throw new Error('Page did not load: ' + path);
-}
+const browser = await openBrowser({'/':'outputs/pocketpilot-web', '/shots/':out});
+const {send, run, open, size, motion, image, temp, composed} = browser;
 const settled = `await document.fonts.ready;
   const missing = [];
   await Promise.all([...document.images].map(item => item.decode().catch(() => missing.push(item.src))));
   if (missing.length) throw new Error('Missing pictures: ' + missing);
   await new Promise(done => setTimeout(done, 350));`;
+
 
 const today = '2026-12-24T10:30:00';
 const sample = [
@@ -103,9 +46,6 @@ async function compose(name, width, height, body, {scale = 1, format = 'webp', t
 const frame = (src, style = '') => `<div style="border:9px solid #221b18;border-radius:44px;overflow:hidden;line-height:0;${style}"><img src="${src}" style="width:100%;display:block"></div>`;
 
 try {
-  const {targetId} = await send('Target.createTarget', {url:'about:blank'});
-  session = (await send('Target.attachToTarget', {targetId, flatten:true})).sessionId;
-  await send('Page.enable'); await send('Runtime.enable');
   await send('Page.addScriptToEvaluateOnNewDocument', {source:`{ const Real = Date, offset = new Real('${today}').getTime() - Real.now();
     globalThis.Date = class extends Real { constructor(...a) { a.length ? super(...a) : super(Real.now() + offset); } static now() { return Real.now() + offset; } }; }`});
   await motion('reduce');
@@ -171,7 +111,5 @@ try {
   } else console.log('ffmpeg not found: swipe.webp skipped');
 } finally {
   for (const name of ['home', 'inbox', 'coach', 'recap', 'history', 'card-inbox', 'card-home']) rmSync(join(out, `raw-${name}.png`), {force:true});
-  await Promise.race([new Promise(done => { browser.once('exit', done); session = undefined; send('Browser.close').catch(() => {}); }), wait(5000)]);
-  browser.kill(); socket.close(); server.close(); server.closeAllConnections();
-  try { rmSync(temp, {recursive:true, force:true, maxRetries:5, retryDelay:200}); } catch { console.log('Temporary files left in ' + temp); }
+  await browser.close();
 }

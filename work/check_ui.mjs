@@ -1,5 +1,14 @@
 // Check every page, theme and size in a real browser. Run from the repository root: node work/check_ui.mjs
+// The screen checks and the behaviour checks run side by side in separate browsers.
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
 import {openBrowser, wait} from './browser.mjs';
+
+const part = process.argv[2];
+if (!part) {
+  const codes = await Promise.all(['screens', 'behaviour'].map(name => new Promise(done => spawn(process.execPath, [fileURLToPath(import.meta.url), name], {stdio:'inherit'}).on('exit', done))));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
 
 const browser = await openBrowser({'/':'outputs/pocketpilot-web'});
 const {run, open, press, size, motion, errors} = browser;
@@ -58,7 +67,13 @@ const inspect = `const inspect = where => {
     if (ratio < (px >= 24 || px >= 18.6 && +style.fontWeight >= 700 ? 3 : 4.5)) add('contrast ' + ratio.toFixed(2) + ' "' + label(el) + '" ' + px + 'px');
     if (px < 11) add('text ' + px + 'px "' + label(el) + '"');
     const box = el.getBoundingClientRect();
-    if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow === 'hidden' && el.clientWidth) add('cut off "' + label(el) + '"');
+    if (el.scrollWidth > el.clientWidth + 2 && getComputedStyle(el).overflow === 'hidden' && getComputedStyle(el).textOverflow !== 'ellipsis' && el.clientWidth) add('cut off "' + label(el) + '"');
+  }
+  for (const field of root.querySelectorAll('input,select')) {
+    if (!visible(field)) continue;
+    let up = field.parentElement; while (up && rgb(getComputedStyle(up).backgroundColor)[3] < 1) up = up.parentElement;
+    const [a, b] = [lum(rgb(getComputedStyle(field).borderTopColor)), lum(rgb(getComputedStyle(up || document.body).backgroundColor))].sort((x, y) => y - x);
+    if ((a+.05)/(b+.05) < 3) add('faint edge ' + ((a+.05)/(b+.05)).toFixed(2) + ' on ' + (field.name || field.id));
   }
   for (const text of root.querySelectorAll('.monthly-chart text,.bar-chart text')) {
     const px = parseFloat(getComputedStyle(text).fontSize) * text.getScreenCTM().a;
@@ -70,6 +85,7 @@ const pages = ['home', 'inbox', 'coach', 'recap', 'history', 'settings'];
 
 try {
   await motion('reduce'); await size(390, 844, 1); await open('/');
+  if (part === 'screens') {
   for (const [width, height] of [[320, 640], [390, 844], [820, 1000], [1280, 800]]) {
     await size(width, height, 1);
     check(`${width}px: 7 themes, 6 pages, empty and filled`, grouped(await run(`${inspect} const all = [];
@@ -92,6 +108,17 @@ try {
       } return [...new Set(all)];`)));
   }
 
+  for (const width of [320, 390, 900, 1280]) {
+    await size(width, 800, 1);
+    check(`${width}px: long names and large amounts`, grouped(await run(`${inspect} const all = [];
+      for (const theme of Object.keys(themes)) for (const page of ${JSON.stringify(pages)}) {
+        state = seed(); state.setup = true; state.theme = theme; Object.assign(state.profile, {name:'Venkatanarasimharajuvaripetaaaaaaaaaaaa', aim:'Supercalifragilisticexpialidocious headphones', income:999999999, target:987654321, saved:912345678});
+        state.expenses.forEach(item => Object.assign(item, {merchant:'Sriramakrishnavenkateswaraprovisionstoresandgeneralmerchants', amount:123456789})); state.pending = [{...state.expenses[0], suggested:'food'}];
+        view = page; render(); all.push(...inspect(theme + '/' + page));
+      } return [...new Set(all)];`)));
+  }
+
+  } else {
   // Keyboard focus
   await size(1280, 800, 1); await fresh(); await open('/');
   const focus = () => run(`const el = document.activeElement; return el === document.body ? 'body' : (el.dataset.action || '') + ':' + (el.dataset.id || el.id || el.tagName)`);
@@ -162,5 +189,6 @@ try {
     for (const page of ${JSON.stringify(pages)}) { view = page; render(); const from = performance.now(); for (let i = 0; i < 5; i++) { render(); document.body.offsetHeight; } out[page] = Math.round((performance.now() - from) / 5); } return out;`);
   console.log('     milliseconds to draw 1,000 expenses:', JSON.stringify(speed));
   check('pages draw in under 50 ms with 1,000 expenses', Object.entries(speed).filter(([, ms]) => ms > 50).map(([page, ms]) => page + ' ' + ms + ' ms'));
+  }
 } finally { await browser.close(); }
 process.exitCode = failed ? 1 : 0;
