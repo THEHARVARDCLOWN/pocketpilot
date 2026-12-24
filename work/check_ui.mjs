@@ -174,6 +174,19 @@ try {
     if (view !== 'home' || state.demo || state.profile.name !== 'Meera' || state.profile.target !== 90000 || state.expenses.length) bad.push('the budget was not saved: ' + JSON.stringify(state.profile));
     return bad;`));
 
+  await run('localStorage.clear()'); await open('/');
+  check('setup clears the sample but keeps added expenses', await run(`const bad = [], q = s => document.querySelector(s); q('[data-action=explore]').click();
+    expenseDialog(); q('[name=merchant]').value = 'My lunch'; q('[name=amount]').value = 60; q('#expense-form').requestSubmit();
+    expenseDialog(null, true); q('#simulate-form').requestSubmit(); classify('food');
+    expenseDialog(null, true); q('#simulate-form').requestSubmit();
+    q('.side-nav [data-id=home]').click(); q('[data-action=setup]').click(); q('[name=name]').value = 'Meera'; q('#setup-form').requestSubmit();
+    for (const [name, value] of Object.entries({aim:'Bicycle', target:900, income:1000, reserve:200})) q('[name=' + name + ']').value = value;
+    q('#setup-form').requestSubmit(); q('#setup-form').requestSubmit();
+    const saved = JSON.parse(localStorage.getItem(key));
+    if (saved.expenses.map(item => item.merchant).join() !== 'My lunch' || saved.pending.length) bad.push('left: ' + JSON.stringify([saved.expenses, saved.pending]));
+    if (!q('#toast').textContent.includes('1 expense you added was kept')) bad.push('message: ' + q('#toast').textContent);
+    return bad;`));
+
   // Forms refuse values that would spoil the budget
   await fresh(); await open('/'); errors.length = 0;
   check('forms refuse impossible values', await run(`const bad = [], q = s => document.querySelector(s), future = new Date(); future.setDate(future.getDate() + 40);

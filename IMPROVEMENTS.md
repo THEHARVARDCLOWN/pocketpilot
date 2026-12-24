@@ -47,11 +47,16 @@ Issues found while checking the app on the `improve/ui-quality` branch, ranked b
 
 A full check found no high or medium issues, so the loop stopped.
 
+### After the loop
+
+| Impact | Issue | Fix |
+|---|---|---|
+| Medium | Expenses added while exploring the sample were cleared when setup finished | They are kept. Only sample expenses and simulated payments are cleared |
+
 ## Skipped
 
 | Impact | Issue | Why |
 |---|---|---|
-| Medium | Expenses added while exploring the sample are cleared when setup finishes, without a warning | Needs a decision: keep them, ask, or leave as it is |
 | Low | The Undo message disappears after 6.5 seconds | Needs a decision on how long it should stay |
 | Low | `styles.css` still has rules for earlier Tamil artwork that `regional.css` replaces | Little gain for the risk of changing how a theme looks |
 | Not checked | Screen readers, and the updated app on a real Android phone | Neither was available here. The Android app builds and its pages were tested with a stand-in for the phone |

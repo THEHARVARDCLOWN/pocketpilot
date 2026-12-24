@@ -988,10 +988,15 @@ document.addEventListener('submit', event => {
     }
     if (welcomeStep < 2) { welcomeStep++; render(); }
     else {
-      if (state.demo) { state.expenses = []; state.pending = []; }
+      let kept = 0;
+      if (state.demo) {
+        // Clear the sample and simulated payments, but keep expenses the person added themselves.
+        state.expenses = state.expenses.filter(item => !item.simulated && !/^(e[1-5]|demo-month-\d+)$/.test(item.id));
+        state.pending = []; lastAction = null; kept = state.expenses.length;
+      }
       state.profile = {name:draft.name, aim:draft.aim, target:draft.target, saved:draft.saved, income:draft.income, reserve:draft.reserve};
       state.theme = draft.theme; state.setup = true; state.demo = false;
-      persist(); go('home',true); render(); toast('Your budget is ready.');
+      persist(); go('home',true); render(); toast(kept ? `Your budget is ready. ${plural(kept,'expense')} you added ${kept === 1 ? 'was' : 'were'} kept.` : 'Your budget is ready.');
     }
   }
   if (form.id === 'expense-form' || form.id === 'simulate-form') {
@@ -1000,7 +1005,7 @@ document.addEventListener('submit', event => {
     const editId = form.id === 'expense-form' ? dialog.dataset.editId : '';
     const entry = {id:editId || uid(),merchant,amount,date:data.date};
     if (form.id === 'simulate-form') {
-      state.pending.push({...entry,suggested:suggest(merchant)});
+      state.pending.push({...entry,simulated:true,suggested:suggest(merchant)});
       go('inbox'); toast('Simulated payment added to inbox.');
     } else {
       entry.category = data.category;
