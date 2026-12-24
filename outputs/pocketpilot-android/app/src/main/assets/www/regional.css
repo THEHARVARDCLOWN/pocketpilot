@@ -286,3 +286,10 @@
 }
 /* Field edges are dark enough to find on every paper colour. */
 :root[data-theme][data-look] :is(input,select) { border-color:color-mix(in srgb, var(--control,var(--line)) 20%, var(--muted)); }
+/* On dark surfaces the focus ring uses the light ornament colour. #toast in the list also lets this win over each theme's own ring. */
+:root :is(.sidebar,.balance-panel,#toast) button:focus-visible { outline-color:var(--ornament); }
+/* A dark edge keeps the ring clear of the balance card's artwork. */
+:root .balance-panel button:focus-visible { box-shadow:0 0 0 8px var(--side); }
+/* Bottom bar buttons touch, so their ring sits inside the button. */
+:root .bottom-nav .nav-item:focus-visible { outline-offset:-5px; }
+:root .bottom-nav .nav-item.current:focus-visible { outline-color:currentColor; }

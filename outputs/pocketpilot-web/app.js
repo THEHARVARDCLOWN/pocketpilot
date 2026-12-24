@@ -69,9 +69,10 @@ const escapeText = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&
 const moneyFormat = new Intl.NumberFormat('en-IN', {maximumFractionDigits:2});
 const money = paise => '₹' + moneyFormat.format(paise / 100);
 const maxRupees = 10000000; // The most any amount field accepts.
+const minDate = '2000-01-01'; // The earliest date a form accepts, which catches years typed with two digits.
 const amountToPaise = value => Math.round(Number(value) * 100);
 const today = () => new Date().toLocaleDateString('en-CA');
-const dateKey = date => [date.getFullYear(), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
+const dateKey = date => [String(date.getFullYear()).padStart(4,'0'), String(date.getMonth()+1).padStart(2,'0'), String(date.getDate()).padStart(2,'0')].join('-');
 const uid = () => globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2);
 const dayFormat = new Intl.DateTimeFormat('en-IN', {day:'numeric', month:'short'});
 const dateLabel = value => dayFormat.format(new Date(value + 'T12:00:00'));
@@ -676,13 +677,29 @@ function monthlyChart(summary) {
 function monthSummaryLabel(month) {
   return new Date(month + '-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
 }
+// Shows the month in the field. The field itself stays in place, because it is updated while the person types.
+function chooseMonth(field, explain) {
+  // Some browsers show a plain text box here, so check what was entered.
+  const month = field.value.trim();
+  const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month >= minDate.slice(0,7) && month <= dateKey(new Date()).slice(0,7);
+  if (!valid) {
+    if (explain) { field.value = recapMonth; toast('Choose this month or an earlier one, such as 2026-05.'); }
+    return;
+  }
+  if (month === recapMonth) return;
+  recapMonth = month; recapError = '';
+  const page = document.createElement('template'), heading = field.closest('.page-heading');
+  page.innerHTML = recap();
+  while (heading.nextSibling) heading.nextSibling.remove();
+  heading.after(...[...page.content.children].slice(1));
+}
 function recap() {
   const summary = monthSummary(recapMonth);
   const generated = recaps.get(recapMonth);
   const text = generated || localRecap(recapMonth);
   const loading = recapLoading === recapMonth;
   return `${pageHeading('recap', 'Monthly recap', 'A closer look at your spending this month.',
-    `<label class="month-select">Recap month<input id="recap-month" type="month" placeholder="YYYY-MM" value="${recapMonth}" max="${dateKey(new Date()).slice(0,7)}"></label>`)}
+    `<label class="month-select">Recap month<input id="recap-month" type="month" placeholder="YYYY-MM" value="${recapMonth}" min="${minDate.slice(0,7)}" max="${dateKey(new Date()).slice(0,7)}"></label>`)}
     <div class="recap-overview"><div><span>Total spent</span><strong>${money(summary.total)}</strong></div><div><span>Expenses</span><strong>${summary.count}</strong></div><div><span>Daily average</span><strong>${money(Math.round(summary.total / summary.elapsed))}</strong></div></div>
     <section class="section-panel recap-trend report-panel"><div class="section-heading"><div><h2>Daily spending ${regionLabel('spending')}</h2><p>${monthSummaryLabel(recapMonth)} · Amount spent each day</p></div></div>
     ${summary.count ? monthlyChart(summary) : `<div class="report-empty">${reportArt('empty-ledger','report-empty-art')}<p class="empty">No expenses recorded for this month.</p></div>`}</section>
@@ -763,13 +780,14 @@ function themeDialog() {
   showDialog('Choose a theme', `${themeChoices(state.theme,'theme')}<div class="form-actions"><button type="button" class="primary" data-action="close-dialog">Done</button></div>`, 'theme-form');
   dialog.classList.add('wide-dialog');
 }
-let shownPage = '', shownDay = '';
+let shownPage = '', shownDay = '', pageOutdated = false, drawing = false;
 function render() {
+  pageOutdated = false;
   shownDay = dateKey(new Date());
   const page = view + (view === 'welcome' ? welcomeStep : ''), focused = focusedControl();
   applyTheme(view === 'welcome' ? draft.theme : state.theme);
   document.title = `${pageNames[view]} · PocketPilot`;
-  drawPage();
+  drawing = true; drawPage(); drawing = false;
   // A new page starts at its heading, which also announces it to screen readers.
   if (focused) focusOn(page === shownPage ? focused : '[data-page-title]');
   shownPage = page;
@@ -793,7 +811,7 @@ function expenseDialog(item, simulated = false) {
   const current = item || {merchant:simulated ? 'Campus Canteen' : '', amount:simulated ? 8500 : '', category:'food', date:dateKey(new Date())};
   showDialog(simulated ? 'Simulate UPI payment' : item ? 'Edit expense' : 'Add expense',
     `<label>Merchant<input name="merchant" required ${notBlank} maxlength="80"${item || simulated ? '' : ' autofocus'} value="${escapeText(current.merchant)}" placeholder="Merchant name"></label>
-    <div class="form-row"><label><span>Amount (₹) ${regionLabel('amount')}</span><input name="amount" required type="number" min="0.01" max="${maxRupees}" step="0.01" value="${current.amount ? current.amount/100 : ''}"></label><label><span>Date ${regionLabel('date')}</span><input name="date" required type="date" max="${[current.date,dateKey(new Date())].sort()[1]}" value="${current.date}"></label></div>
+    <div class="form-row"><label><span>Amount (₹) ${regionLabel('amount')}</span><input name="amount" required type="number" min="0.01" max="${maxRupees}" step="0.01" value="${current.amount ? current.amount/100 : ''}"></label><label><span>Date ${regionLabel('date')}</span><input name="date" required type="date" min="${[current.date,minDate].sort()[0]}" max="${[current.date,dateKey(new Date())].sort()[1]}" value="${current.date}"></label></div>
     ${simulated ? '<p class="field-hint">Creates a synthetic payment in the review inbox.</p>' : `<label>Category<select name="category">${categories.map(cat => `<option value="${cat.id}" ${current.category === cat.id ? 'selected' : ''}>${cat.name}</option>`).join('')}</select></label>`}
     <div class="form-actions">${item ? `<button type="button" class="secondary" data-action="delete-expense" data-id="${escapeText(item.id)}">Delete</button>` : ''}<button class="primary" type="submit">${simulated ? 'Send to inbox' : 'Save expense'}</button></div>`, simulated ? 'simulate-form' : 'expense-form');
   dialog.dataset.editId = item?.id || '';
@@ -943,7 +961,10 @@ document.addEventListener('click', event => {
   if (action === 'explore') { state.setup = true; persist(); go('home',true); render(); }
   if (action === 'add-expense') expenseDialog();
   if (action === 'simulate') expenseDialog(null,true);
-  if (action === 'edit-expense') expenseDialog(state.expenses.find(item => item.id === id));
+  if (action === 'edit-expense') {
+    const item = state.expenses.find(entry => entry.id === id);
+    if (item) expenseDialog(item);
+  }
   if (action === 'close-dialog') dialog.close();
   if (action === 'classify') animateClassify(id);
   if (action === 'generate-recap') generateRecap();
@@ -956,6 +977,7 @@ document.addEventListener('click', event => {
   if (action === 'delete-expense') {
     const item = state.expenses.find(entry => entry.id === id);
     if (item) { state.expenses = state.expenses.filter(entry => entry.id !== id); lastAction = {type:'delete',item}; persist(); dialog.close(); render(); toast('Expense deleted.',true); }
+    else dialog.close(); // Another tab already deleted it.
   }
   if (action === 'undo' && lastAction) {
     if (lastAction.type === 'classify') { state.expenses = state.expenses.filter(item => item.id !== lastAction.item.id); state.pending.unshift(lastAction.item); }
@@ -966,6 +988,8 @@ document.addEventListener('click', event => {
 document.addEventListener('input', event => {
   // Only the results change, so typing keeps its place.
   if (event.target.id === 'history-search') { search = event.target.value; document.getElementById('history-results').innerHTML = historyResults(); }
+  // Update as soon as the month is complete, so leaving the field never replaces the control being moved to.
+  if (event.target.id === 'recap-month') chooseMonth(event.target, false);
 });
 document.addEventListener('change', event => {
   if (event.target.id === 'ai-provider' && aiProviders[event.target.value]) {
@@ -973,12 +997,15 @@ document.addEventListener('change', event => {
     aiProvider = event.target.value; apiKey = ''; apiModel = aiProviders[aiProvider].model;
     recaps.clear(); resetAICoach(); render();
   }
-  if (event.target.id === 'recap-month') {
-    // Some browsers show a plain text box here, so check what was entered.
-    const month = event.target.value.trim(), valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && month <= dateKey(new Date()).slice(0,7);
-    if (valid) { recapMonth = month; recapError = ''; } else toast('Choose this month or an earlier one, such as 2026-05.');
-    render();
-  }
+  // While the field has focus the month may be half typed, so problems are explained on leaving it or on Enter.
+  if (event.target.id === 'recap-month') chooseMonth(event.target, !drawing && document.activeElement !== event.target);
+});
+document.addEventListener('focusout', event => {
+  // Focus is still on the field when only the window was left. Redrawing the page is not leaving it either.
+  if (!drawing && event.target.id === 'recap-month' && document.activeElement !== event.target) chooseMonth(event.target, true);
+});
+document.addEventListener('keydown', event => {
+  if (event.target.id === 'recap-month' && event.key === 'Enter') chooseMonth(event.target, true);
 });
 document.addEventListener('submit', event => {
   const form = event.target;
@@ -1020,7 +1047,8 @@ document.addEventListener('submit', event => {
       go('inbox'); toast('Simulated payment added to inbox.');
     } else {
       entry.category = data.category;
-      if (editId) state.expenses = state.expenses.map(item => item.id === editId ? entry : item);
+      // Another tab may have deleted the expense during the edit, so add it back.
+      if (state.expenses.some(item => item.id === editId)) state.expenses = state.expenses.map(item => item.id === editId ? entry : item);
       else state.expenses.push(entry);
       toast('Expense saved.');
     }
@@ -1039,6 +1067,7 @@ document.addEventListener('submit', event => {
   }
 });
 dialog.addEventListener?.('close', () => {
+  if (pageOutdated && !dialog.open) render();
   // The page may have been redrawn while the dialog was open.
   if (dialogOpener && document.activeElement === document.body) focusOn(dialogOpener);
 });
@@ -1053,7 +1082,8 @@ globalThis.addEventListener?.('storage', event => {
   if (event.key !== key || !event.newValue) return;
   state = readState(); lastAction = null;
   recaps.clear(); resetAICoach();
-  if (view !== 'welcome' && !dialog.open) render();
+  if (view === 'welcome') return;
+  if (dialog.open) pageOutdated = true; else render();
 });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;

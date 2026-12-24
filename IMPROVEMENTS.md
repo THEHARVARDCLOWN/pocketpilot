@@ -65,10 +65,48 @@ A full check of the same areas found no high or medium issues. Later rounds look
 | Low | The Undo message disappeared after 6.5 seconds | It stays for 10 seconds, and waits while pointed at or focused |
 | Low | Sunday said "1 days left" | It says "1 day left" |
 
+### Round 7
+
+Four agents reviewed the app, two fixed issues and one tested them.
+
+| Impact | Issue | Fix |
+|---|---|---|
+| High | An expense dated with a two-digit year was saved, then missing after a reload | The form refuses it and explains why, and expenses already saved that way are kept |
+| High | The keyboard focus ring was almost invisible on the side menu, balance card and Undo | It uses each theme's light ornament colour, at about 6:1 |
+| High | On phones, Tab could move focus to controls hidden behind the bottom bar | Focused controls scroll clear of it |
+| Medium | The year could not be typed into the recap month | The field stays in place, and mistakes are explained on leaving it or on Enter |
+| Medium | With two tabs open, an edit could be lost, or old rows stayed on screen | The edit is kept, and the page updates when the dialog closes |
+
+## Open
+
+Found in round 7 and not fixed yet.
+
+| Impact | Issue |
+|---|---|
+| High | Deleting or undoing an expense near the end of a long History list throws the page far up |
+| Medium | An expense added while a History filter is on seems to vanish |
+| Medium | An AI recap can describe figures that have since changed |
+| Medium | Screen readers may miss saved messages, search results and the affordability answer |
+| Medium | The swipe card does not tell screen readers which payment it is |
+| Medium | Payment details are drawn over the artwork on 360 px phones |
+| Medium | Category hints spill out of their card between 761 and 960 px |
+| Medium | Ordinary goal names break in the middle of a word on tablets |
+| Medium | The recap comparison reads as if it is about the biggest day |
+| Medium | Android's Back button clears the goal step of setup |
+| Low | Amounts such as ₹85.5 lack a second decimal, and minus signs are placed differently |
+| Low | A simulated payment that was edited is kept as a real expense after setup |
+| Low | The failed-save warning repeats after a save that worked, and Undo can do nothing after another tab saves |
+| Low | Editing a budget ends with "Create my budget", and Recap says "this month" for past months |
+| Low | Setup progress has no current step for screen readers, and placeholders are slightly faint in two themes |
+| Low | Two texts are cut off on 360 px phones, and `app.js` has one unused function |
+| Low | After changing theme with the keyboard on a small phone, the message can cover the focused button |
+| Low | The focus ring is partly cut off on History rows and filter chips |
+
 ## Skipped
 
 | Impact | Issue | Why |
 |---|---|---|
+| Low | On a 320 px phone, the long "could not be saved" message can cover the last button on Home | Two tries failed; the second made the page jump, so it was undone |
 | Low | `styles.css` still has rules for earlier Tamil artwork that `regional.css` replaces | Little gain for the risk of changing how a theme looks |
 | Not checked | Screen readers, and the updated app on a real Android phone | Neither was available here. The Android app builds and its pages were tested with a stand-in for the phone |
 

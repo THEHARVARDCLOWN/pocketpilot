@@ -40,7 +40,7 @@ function editIncoming() {
   if (!item) return;
   showDialog('Review payment', `<label>Merchant<input name="merchant" required ${notBlank} maxlength="80" value="${escapeText(item.merchant)}"></label>
     <div class="form-row"><label>Amount (₹)<input name="amount" type="number" required min="0.01" max="${maxRupees}" step="0.01" value="${item.amount/100}"></label>
-    <label>Date<input name="date" type="date" required max="${[item.date,dateKey(new Date())].sort()[1]}" value="${escapeText(item.date)}"></label></div>
+    <label>Date<input name="date" type="date" required min="${[item.date,minDate].sort()[0]}" max="${[item.date,dateKey(new Date())].sort()[1]}" value="${escapeText(item.date)}"></label></div>
     <div class="form-actions"><button type="button" class="secondary" onclick="discardIncoming()">Discard</button>
     <button class="primary" type="submit">Update details</button></div>`, 'android-payment-form');
 }

@@ -248,6 +248,9 @@ dialog::backdrop { background:rgba(20,35,29,.48); }
   .balance-art:has(.everyday-pattern) { opacity:.8; }
 }
 @media (max-width:760px) {
+  /* Focused controls scroll clear of the fixed bottom bar, and of the message above it. */
+  html { scroll-padding-bottom:calc(90px + env(safe-area-inset-bottom,0px)); }
+  html:has(#toast.visible) { scroll-padding-bottom:175px; }
   .sidebar { display:none; }
   .topbar { min-height:59px; padding:0 16px; }
   .breadcrumb { font-weight:700; color:var(--ink); }

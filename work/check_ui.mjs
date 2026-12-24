@@ -222,6 +222,81 @@ try {
     state.expenses = [{id:'q', merchant:'x', amount:100, category:'food', date:'2026-12-27'}]; view = 'history'; render(); at(new Real(2027, 0, 1, 9).getTime()); document.dispatchEvent(new Event('visibilitychange'));
     if (document.querySelector('.day-group h3').textContent.includes('Today')) bad.push('an old expense still says Today'); if (recapMonth !== '2027-01') bad.push('recap month stays at ' + recapMonth);
     globalThis.Date = Real; return bad;`));
+  // Dates and the recap month, typed with real keys
+  await fresh(`s.expenses = [{id:'old', merchant:'Old', amount:100, category:'food', date:'0025-12-20'}, {id:'may', merchant:'May', amount:12345, category:'food', date:'2025-05-14'}, {id:'next', merchant:'Next', amount:5000, category:'food', date:'2026-05-03'}]`); await open('/');
+  check('two-digit years are refused but can be corrected', await run(`const bad = [], q = s => document.querySelector(s), old = () => state.expenses.find(item => item.id === 'old'), count = state.expenses.length;
+    if (!old()) return ['a stored year 0025 was lost on reload'];
+    expenseDialog(); q('[name=merchant]').value = 'New'; q('[name=amount]').value = 20; q('[name=date]').value = '0025-12-20'; q('#expense-form').requestSubmit();
+    if (!dialog.open || state.expenses.length !== count || !q('[name=date]').validationMessage) bad.push('a new expense in the year 0025 was saved'); dialog.close();
+    expenseDialog(old()); if (!q('#expense-form').checkValidity()) bad.push('the stored expense cannot be edited'); q('[name=date]').value = '2025-12-20'; q('#expense-form').requestSubmit();
+    if (dialog.open || old()?.date !== '2025-12-20') bad.push('the stored date was not corrected'); return bad;`));
+
+  const typeText = async text => { for (const letter of text) await browser.send('Input.dispatchKeyEvent', {type:'char', text:letter}); };
+  const month = () => run(`const text = s => document.querySelector(s)?.textContent || ''; return [document.querySelector('#recap-month').value, recapMonth, text('.recap-overview strong'), document.querySelector('.monthly-chart')?.getAttribute('aria-label').includes('May 2025'), text('.generated-recap').includes('123.45'), document.activeElement.id, text('#toast')].join('|')`);
+  const months = [], expect = async (name, wanted) => { const shown = await month(); if (shown !== wanted) months.push(`${name}: ${shown}`); };
+  const may = '2025-05|2025-05|₹123.45|true|true|recap-month|', advice = 'Choose this month or an earlier one, such as 2026-05.';
+  await run(`recapMonth = '2026-05'; view = 'recap'; render(); document.querySelector('#toast').textContent = ''; document.querySelector('#recap-month').focus();`);
+  await press('ArrowRight'); await typeText('2025'); await expect('typing a year', may);
+  await press('ArrowLeft'); await press('ArrowRight'); await typeText('20'); if ((await month()).includes('Choose')) months.push('a half-typed year is explained too early');
+  await press('Enter'); await expect('Enter on a bad year', may + advice);
+  await run(`const field = document.querySelector('#recap-month'); document.querySelector('#toast').textContent = ''; field.type = 'text'; field.focus(); field.select();`);
+  await typeText('2025-1'); if ((await month()).includes('Choose')) months.push('a half-typed text month is explained too early');
+  await run(`document.querySelector('#recap-month').blur()`); await expect('leaving a bad text month', may.replace('recap-month', '') + advice);
+  // Leaving straight after typing must not replace the button being moved to.
+  await run(`apiKey = 'test'; window.fetch = () => { window.asked = (window.asked || 0) + 1; return new Promise(() => {}); };`);
+  for (const way of ['Tab', 'a click']) {
+    await run(`recapMonth = '2026-05'; render(); const field = document.querySelector('#recap-month'); field.type = 'text'; field.focus(); field.select();`); await typeText('2025-05');
+    if (way === 'Tab') await press('Tab');
+    else {
+      const [x, y] = await run(`const button = document.querySelector('[data-action=generate-recap]'); button.scrollIntoView({block:'center'}); const box = button.getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2];`);
+      for (const type of ['mousePressed', 'mouseReleased']) await browser.send('Input.dispatchMouseEvent', {type, x, y, button:'left', clickCount:1});
+    }
+    if (await focus() !== 'generate-recap:BUTTON' || !await run(`return recapMonth === '2025-05' && (window.asked || 0) === ${way === 'Tab' ? 0 : 1}`)) months.push(`after typing a text month, ${way} ends on ` + await focus());
+  }
+  check('the recap month can be typed', months);
+
+  // Another tab deletes expenses while a dialog is open here
+  const elsewhere = id => run(`const other = JSON.parse(localStorage.getItem(key)); other.expenses = other.expenses.filter(item => item.id !== '${id}'); localStorage.setItem(key, JSON.stringify(other)); window.dispatchEvent(new StorageEvent('storage', {key, newValue:JSON.stringify(other)}));`);
+  const edit = id => run(`const row = document.querySelector('[data-action=edit-expense][data-id=${id}]'); row.focus(); row.click();`);
+  const tabs = []; await fresh(); await open('/'); await run(`view = 'history'; render();`);
+  await edit('e1'); await elsewhere('e2'); await press('Escape');
+  // The browser can report a closed dialog late, so wait for the redraw.
+  for (let i = 0; i < 100 && await run(`return dialog.open || !!document.querySelector('[data-id=e2]')`); i++) await wait(50);
+  if (await run(`return dialog.open || !!document.querySelector('[data-id=e2]')`)) tabs.push('a deleted row stays after Escape');
+  if (await focus() !== 'edit-expense:e1') tabs.push('focus goes to ' + await focus());
+  await edit('e1'); await elsewhere('e1'); await run(`document.querySelector('[name=merchant]').value = 'Edited'; document.querySelector('#expense-form').requestSubmit();`);
+  if (await run(`return JSON.parse(localStorage.getItem(key)).expenses.filter(item => item.id === 'e1' && item.merchant === 'Edited').length !== 1`)) tabs.push('the edit was lost');
+  if (await run(`state.expenses = state.expenses.filter(item => item.id !== 'e3'); document.querySelector('[data-id=e3]').click(); return dialog.open;`)) tabs.push('a missing row opens a dialog');
+  check('dialogs cope with changes in another tab', tabs);
+
+  // Keyboard focus is easy to see
+  await fresh(); await open('/');
+  const rings = [], ring = (where, on) => run(`const lum = c => { const [r, g, b] = c.match(/[\\d.]+/g).map(v => { v /= 255; return v <= .03928 ? v/12.92 : ((v+.055)/1.055)**2.4; }); return .2126*r + .7152*g + .0722*b; };
+    const el = document.activeElement, style = getComputedStyle(el), behind = ${on}; if (!el.matches('${where}')) return ['the ring check reached ' + el.outerHTML.slice(0, 60)];
+    const [a, b] = [lum(style.outlineColor), lum(behind)].sort((x, y) => y - x), ratio = (a+.05)/(b+.05);
+    return style.outlineStyle === 'none' || ratio < 3 ? [state.theme + ' ${where} ' + ratio.toFixed(2)] : [];`);
+  const own = 'getComputedStyle(el).backgroundColor', around = part => `getComputedStyle(document.querySelector('${part}')).backgroundColor`;
+  for (const width of [1280, 390]) {
+    await size(width, 800, 1);
+    for (const theme of await run('return Object.keys(themes)')) {
+      await run(`view = 'home'; state.theme = '${theme}'; render(); toast('Expense deleted.', true);`);
+      for (const [where, on] of [['.balance-panel button', `style.boxShadow.match(/rgb[^)]*\\)/)?.[0] || 'rgb(127,127,127)'`], ['#toast button', around('#toast')],
+        ...(width > 760 ? [['.side-nav [data-id=coach]', around('.sidebar')]] : [['.bottom-nav .current', own], ['.bottom-nav [data-id=history]', around('.bottom-nav')]])]) {
+        await run(`document.querySelector('${where}').focus()`); await press('Tab', 8); await press('Tab'); rings.push(...await ring(where, on));
+      }
+    }
+  }
+  check('the focus ring stands out in every theme', rings);
+
+  const hidden = []; await size(390, 700, 1); await fresh(); await open('/');
+  for (const page of ['home', 'history', 'settings']) {
+    await run(`view = '${page}'; render(); scrollTo(0, 0); document.activeElement.blur();`);
+    for (let i = 0; i < 30; i++) {
+      await press('Tab'); const found = await run(`const el = document.activeElement; if (el.closest('.bottom-nav') || el === document.body) return 'end'; return el.getBoundingClientRect().top >= document.querySelector('.bottom-nav').getBoundingClientRect().top ? '${page}: ' + el.textContent.trim().slice(0, 30) : '';`);
+      if (found === 'end') { if (!i) hidden.push(page + ': Tab reached nothing'); break; } if (found) hidden.push(found);
+    }
+  }
+  check('Tab never stops behind the bottom bar', hidden);
   await size(844, 390, 1); await fresh(); await open('/');
   check('Settings can be reached on a phone held sideways', await run(`return [...document.querySelectorAll('[data-id=settings]')].some(button => { const box = button.getBoundingClientRect(); return box.width && box.bottom <= innerHeight; })`));
   await size(1280, 800, 1);
