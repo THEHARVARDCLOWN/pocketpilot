@@ -22,8 +22,11 @@ used |= {f"assets/{theme}/ui/icon-{name}.svg" for theme in ("tamil", "kerala") f
 replaced = re.compile(r"assets/tamil/(scenes/|ui/(upi-card|border-(kolam|woven)))")
 used = sorted(name for name in used if not replaced.match(name) and (source / name).is_file())
 
+# Clear old files but keep their folders: OneDrive marks folders read-only, which stops Windows deleting them.
 if dest.exists():
-    shutil.rmtree(dest)
+    for old in dest.rglob("*"):
+        if old.is_file():
+            old.unlink()
 for name in (*styles, "app.js", *used):
     (dest / name).parent.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(source / name, dest / name)

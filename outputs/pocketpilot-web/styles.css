@@ -235,7 +235,7 @@ dialog::backdrop { background:rgba(20,35,29,.48); }
 .error-message { color:#a13c27 !important; }
 .api-settings form { max-width:500px; margin-top:16px; }
 .api-settings .field-hint { margin-top:12px; }
-button:disabled { opacity:.55; cursor:not-allowed; }
+:is(button:disabled,button[aria-disabled="true"]) { opacity:.55; cursor:not-allowed; }
 @keyframes draw-line { from { stroke-dashoffset:1; } to { stroke-dashoffset:0; } }
 @keyframes area-in { from { opacity:0; } to { opacity:1; } }
 @keyframes grow-bar { from { transform:scaleX(0); } to { transform:scaleX(1); } }

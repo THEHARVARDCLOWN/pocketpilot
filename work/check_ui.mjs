@@ -183,6 +183,23 @@ try {
     attempt(() => q('[data-action=edit-goal]').click(), '#goal-form', {target:'1e300', saved:'5'}); if (!Number.isSafeInteger(state.profile.target)) bad.push('goal target became ' + state.profile.target);
     return bad;`));
 
+  await fresh(); await open('/');
+  check('saving problems and other tabs are handled', await run(`const bad = [], q = s => document.querySelector(s), message = () => q('#toast').textContent, real = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => { throw new Error('full'); };
+    q('[data-action=edit-goal]').click(); q('#goal-form').requestSubmit(); if (!message().includes('could not be saved')) bad.push('a failed save says: ' + message());
+    Storage.prototype.setItem = real; persist(); toast('Saved.'); if (message() !== 'Saved.') bad.push('the warning stays after saving works again');
+    const other = JSON.parse(localStorage.getItem(key)); other.expenses.push({id:'other-tab', merchant:'Other tab', amount:100, category:'food', date:dateKey(new Date())});
+    localStorage.setItem(key, JSON.stringify(other)); window.dispatchEvent(new StorageEvent('storage', {key, newValue:JSON.stringify(other)})); persist();
+    if (!JSON.parse(localStorage.getItem(key)).expenses.some(item => item.id === 'other-tab')) bad.push('an expense from another tab was overwritten');
+    return bad;`));
+  check('AI buttons show progress, explain errors and keep focus', await run(`const bad = [], real = window.fetch; apiKey = 'test';
+    for (const [page, make] of [['recap', generateRecap], ['coach', generateCoach]]) {
+      window.fetch = () => new Promise((done, fail) => setTimeout(() => fail(new TypeError('offline')), 30)); view = page; render();
+      const button = () => document.querySelector('[data-action^=generate]'); button().focus(); const waiting = make();
+      if (!button().textContent.includes('Generating') || document.activeElement !== button()) bad.push(page + ' loses focus while loading'); await waiting;
+      if (!document.querySelector('[role=alert]') || document.activeElement !== button()) bad.push(page + ' does not explain the error or loses focus');
+    } window.fetch = real; apiKey = ''; return bad;`));
+
   // Speed
   const speed = await run(`const out = {}, day = new Date(); state = seed(); state.setup = true;
     state.expenses = Array.from({length:1000}, (_, i) => { const d = new Date(day); d.setDate(d.getDate() - i % 300); return {id:'x' + i, merchant:'Shop ' + i % 40, amount:1000 + i, category:categories[i % 4].id, date:dateKey(d)}; });

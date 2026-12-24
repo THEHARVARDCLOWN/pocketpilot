@@ -172,14 +172,17 @@ let coachLoading = false;
 let coachRequest = 0;
 let swipeBusy = false;
 let toastTimer;
+let saveFailed = false;
 const app = document.getElementById('app');
 const dialog = document.getElementById('dialog');
 function persist() {
   recaps.clear();
   resetAICoach();
-  try { localStorage.setItem(key, JSON.stringify(state)); } catch { toast('Changes could not be saved on this device.'); }
+  try { localStorage.setItem(key, JSON.stringify(state)); saveFailed = false; } catch { saveFailed = true; toast(''); }
 }
 function toast(message, undo = false) {
+  // Never report success over a failed save.
+  if (saveFailed) message = 'Changes could not be saved on this device. They will be lost when you close the app.';
   const element = document.getElementById('toast');
   element.innerHTML = `${escapeText(message)}${undo ? '<button data-action="undo">Undo</button>' : ''}`;
   element.classList.add('visible');
@@ -610,7 +613,7 @@ function coach() {
           ${result.limitation ? `<p class="coach-limitation">${escapeText(result.limitation)}</p>` : ''}
         </div>` : ''}
         ${coachError ? `<p class="error-message" role="alert">${escapeText(coachError)} The built-in coach still works.</p>` : ''}
-        ${apiKey ? `<button class="primary" data-action="generate-coach" ${coachLoading || !current.expenseCount ? 'disabled' : ''}>${coachLoading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>`
+        ${apiKey ? `<button class="primary" data-action="generate-coach" ${coachLoading ? 'aria-disabled="true"' : current.expenseCount ? '' : 'disabled'}>${coachLoading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>`
           : '<button class="outline-button" data-action="navigate" data-id="settings">Add optional AI</button>'}
         ${!current.expenseCount ? '<small>Record an expense this week to see coaching.</small>' : ''}
         ${apiKey ? `<small>Using AI sends category totals, counts, daily amounts and your weekly allowance to ${aiProviders[aiProvider].name}. Names and merchants are excluded.</small>` : ''}
@@ -685,7 +688,7 @@ function recap() {
     <p>A short summary of the month and one practical suggestion.</p>
     ${text ? `${resultTag(generated)}<div class="generated-recap" aria-live="polite">${escapeText(text)}</div>` : ''}
     ${recapError ? `<p class="error-message" role="alert">${escapeText(recapError)} The built-in recap still works.</p>` : ''}
-    ${apiKey ? `<button class="primary" data-action="generate-recap" ${loading || !summary.count ? 'disabled' : ''}>${loading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>` : '<button class="outline-button" data-action="navigate" data-id="settings">Add optional AI</button>'}
+    ${apiKey ? `<button class="primary" data-action="generate-recap" ${loading ? 'aria-disabled="true"' : summary.count ? '' : 'disabled'}>${loading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>` : '<button class="outline-button" data-action="navigate" data-id="settings">Add optional AI</button>'}
     ${apiKey ? `<small>Using AI sends category totals and daily amounts to ${aiProviders[aiProvider].name}. Your name and merchant names are excluded.</small>` : ''}</section></div>`;
 }
 function historyResults() {
@@ -1029,6 +1032,13 @@ globalThis.addEventListener?.('popstate', event => {
   recapError = ''; render(); focusOn('[data-page-title]'); window.scrollTo(0,0);
 });
 try { history.replaceState({view}, ''); } catch { /* Not allowed inside some embedded pages. */ }
+// Another tab saved a change: use it here too, so neither tab overwrites the other.
+globalThis.addEventListener?.('storage', event => {
+  if (event.key !== key || !event.newValue) return;
+  state = readState(); lastAction = null;
+  recaps.clear(); resetAICoach();
+  if (view !== 'welcome' && !dialog.open) render();
+});
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || (jarStart !== null && Date.now() - jarStart < jarTime)) return;
   jarStart = null;
