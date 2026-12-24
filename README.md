@@ -2,6 +2,8 @@
 
 A student budget coach for everyday UPI spending. Set a weekly budget and a savings goal, sort payments with a swipe, and see where the money goes.
 
+**[Try the web demo](https://theharvardclown.github.io/pocketpilot/)** · **[Download the latest release](https://github.com/THEHARVARDCLOWN/pocketpilot/releases/latest)**
+
 <p>
   <img src="outputs/pocketpilot-web/assets/tamil/town/welcome.svg" width="49%" alt="Tamil Nadu theme artwork with a gopuram and peacock">
   <img src="outputs/pocketpilot-web/assets/rajasthan/town/welcome.svg" width="49%" alt="Rajasthan theme artwork with Hawa Mahal and a camel">
@@ -30,7 +32,7 @@ python outputs/pocketpilot-web/server.py
 
 Then open the address it prints.
 
-To make a static copy for any web host, run `python work/build_hosted.py`. It writes `outputs/pocketpilot-hosted/`, without the optional AI rewriting, which needs the Python server.
+To make a static copy for any web host, run `python work/build_hosted.py`. It writes `outputs/pocketpilot-hosted/`, without the optional AI rewriting, which needs the Python server. Every push to `main` runs the tests and publishes this copy to GitHub Pages.
 
 ## What is here
 

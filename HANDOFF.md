@@ -51,7 +51,7 @@ Set-Location outputs/pocketpilot-android
 .\gradlew.bat assembleDebug
 ```
 
-The debug APK is written to app/build/outputs/apk/debug/app-debug.apk. This is a prototype build. The user reported that Play Protect resisted installation of the earlier debug APK. No public release has been made.
+The debug APK is written to app/build/outputs/apk/debug/app-debug.apk. This is a prototype build. The user reported that Play Protect resisted installation of the earlier debug APK. Prototype releases with a debug APK are at https://github.com/THEHARVARDCLOWN/pocketpilot/releases/latest .
 
 For a real notification test, complete personal setup, open PocketPilot Settings, open Android notification access, grant access if you choose, then turn capture on. An outgoing alert from a supported payment app may appear in Inbox. Check the amount and label before categorizing. PhonePe, Google Pay, Paytm and BHIM are the intended sources. Real payment capture still needs physical-device validation. No actual payment is initiated by PocketPilot.
 
@@ -81,7 +81,7 @@ The generated SVGs are already included. Most generators in work/ run from the h
 - The web demo runs locally with sample payments, onboarding, swipe categorization, history, charts, savings goals and local coaching insights.
 - The Android debug build compiled successfully in the original workspace. Parser checks passed. Real UPI notification formats and device behavior remain unverified. Missing or differently worded alerts may be missed.
 - AI requires a user-provided key and an explicit request. Live provider responses were not verified in this handoff. The web demo's payment notifications are simulated.
-- There is no production deployment, public demo URL or Play Store release. Browser data stays on the device. The handoff contains no personal browser or app data.
+- The static web demo is at https://theharvardclown.github.io/pocketpilot/ , published by .github/workflows/pages.yml on every push to main. There is no Play Store release. Browser data stays on the device. The handoff contains no personal browser or app data.
 
 ## Decisions
 

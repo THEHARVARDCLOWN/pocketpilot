@@ -1,0 +1,41 @@
+name: Test and publish web demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run tests
+        run: |
+          python3 -m unittest discover -s work -p "test_*.py"
+          node work/test_local_coach.js
+          node work/test_weekly_coach.js
+      - name: Build static site
+        run: python3 work/build_hosted.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: outputs/pocketpilot-hosted
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
