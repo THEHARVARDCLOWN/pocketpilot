@@ -89,31 +89,32 @@ Four agents reviewed the app, two fixed issues and one tested them.
 
 A drag slower than about 20 pixels a second still counts as a hold.
 
+### Round 9
+
+| Impact | Issue | Fix |
+|---|---|---|
+| Medium | An AI recap or coaching reply could describe old figures, vanish on a theme change, or appear under the wrong month, key or provider | Each reply is kept with the figures and month it was written for, and late replies are ignored |
+| Medium | Screen readers missed saved messages, results and AI replies, and the swipe card did not say which payment it showed | They are announced, and the card names its merchant, amount, date and suggestion |
+| Medium | The purchase amount being typed was erased when AI coaching finished | It is kept |
+| Medium | Android's Discard had no Undo, its buttons lost focus, and Back cleared the goal step of setup | Discard can be undone, focus stays, and the typed goal is kept |
+| Medium | The drawn characters moved forever, using 5 to 18% of a processor core | They move for up to 5 seconds, then rest |
+| Low | The wrong payment could be sorted if the list changed during the card's animation | The payment on the card is the one sorted |
+
 ## Open
 
-Found in rounds 7 and 8 and not fixed yet.
+Found in rounds 7 to 9 and not fixed yet.
 
 | Impact | Issue |
 |---|---|
 | Medium | An expense added while a History filter is on seems to vanish |
-| Medium | An AI recap can describe figures that have since changed |
-| Medium | Screen readers may miss saved messages, search results and the affordability answer |
-| Medium | The swipe card does not tell screen readers which payment it is |
 | Medium | Payment details are drawn over the artwork on 360 px phones |
 | Medium | Category hints spill out of their card between 761 and 960 px |
 | Medium | Ordinary goal names break in the middle of a word on tablets |
 | Medium | The recap comparison reads as if it is about the biggest day |
-| Medium | Android's Back button clears the goal step of setup |
-| Medium | Android captures cancelled, failed, future and reversed payments as spending |
-| Medium | Android captures money sent by someone else, and monthly spending summaries, as payments |
-| Medium | Android drops a real payment when the message ends with a safety or "next payment" note |
-| Medium | Android reads the bill total instead of the amount paid when the total comes first |
-| Medium | Android's Discard deletes a payment with no Undo, and Android's own buttons lose focus |
-| Medium | Changing the theme throws away AI text and cancels a coaching request |
-| Medium | While one month's AI recap is generating, the button does nothing on other months, and errors show on the wrong month |
 | Medium | Setup never explains the weekly savings reserve |
-| Medium | The drawn characters move forever, using 5 to 18% of a processor core while on screen |
-| Medium | A finished AI reply is not announced to screen readers |
+| Medium | Deleting an expense sends keyboard focus to the top of the page |
+| Medium | Printing hides expenses behind the bottom bar and leaves the bars blank |
+| Medium | Monthly totals from about ₹10,000 run into the next column on phones |
 | Low | Amounts such as ₹85.5 lack a second decimal, and minus signs are placed differently |
 | Low | A simulated payment that was edited is kept as a real expense after setup |
 | Low | The failed-save warning repeats after a save that worked, and Undo can do nothing after another tab saves |
@@ -128,11 +129,16 @@ Found in rounds 7 and 8 and not fixed yet.
 | Low | The AI form accepts a key made only of spaces |
 | Low | Android keeps checking for payments while hidden, so its message is missed |
 | Low | On a zoomed-in page, a sideways drag on the swipe card sorts the payment instead of moving the page |
+| Low | Very large text on phones cuts off shop names and makes Inbox scroll sideways |
+| Low | Very large amounts are cut off on the swipe card |
+| Low | The hosted Coach page mentions AI, which that version does not have |
+| Low | `work/integrate_kerala.py` was a one-time step and damages `kerala.css` if run again |
 
 ## Skipped
 
 | Impact | Issue | Why |
 |---|---|---|
+| Medium | Android captures failed, cancelled, future, reversed and received payments as spending, drops some real ones that end with a note, and can read the bill total as the amount | Two tries still missed or misread real payments, so they were undone. Captured payments wait in the inbox for review |
 | Low | On a 320 px phone, the long "could not be saved" message can cover the last button on Home | Two tries failed; the second made the page jump, so it was undone |
 | Low | `styles.css` still has rules for earlier Tamil artwork that `regional.css` replaces | Little gain for the risk of changing how a theme looks |
 | Not checked | Screen readers, and the updated app on a real Android phone | Neither was available here. The Android app builds and its pages were tested with a stand-in for the phone |

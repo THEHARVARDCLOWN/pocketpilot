@@ -155,6 +155,7 @@ let lastAction = null;
 let filter = 'all';
 let search = '';
 let scenario = '';
+let scenarioDraft; // What is typed in the purchase field, kept when the page is redrawn. Unset until something is typed.
 let recapMonth = dateKey(new Date()).slice(0,7);
 let apiKey = '';
 const aiProviders = {
@@ -163,23 +164,38 @@ const aiProviders = {
 };
 let aiProvider = 'groq';
 let apiModel = aiProviders[aiProvider].model;
-const recaps = new Map();
-let recapLoading = '';
-let recapError = '';
-let coachResult = null;
-let coachSnapshotKey = '';
-let coachError = '';
-let coachLoading = false;
-let coachRequest = 0;
+// AI text is kept with the figures it describes, and only shown while they are unchanged: {figures, loading, text or result, error}.
+const recaps = new Map(); // By month.
+let coaching = null;
 let swipeBusy = false;
 let toastTimer;
 let saveFailed = false;
+let announcements = [], announceTimer;
 const app = document.getElementById('app');
 const dialog = document.getElementById('dialog');
 function persist() {
-  recaps.clear();
-  resetAICoach();
   try { localStorage.setItem(key, JSON.stringify(state)); saveFailed = false; } catch { saveFailed = true; toast(''); }
+}
+// Screen readers hear messages from one hidden place that is never redrawn. Messages close together are read as one,
+// and only the newest of each kind is kept. An open dialog silences the page, so they wait for it to close.
+// A message that waits can go out of date, so `stillTrue` is checked just before it is read.
+function announce(message, kind = '', stillTrue = () => true) {
+  announcements = announcements.filter(item => item.message !== message && (!kind || item.kind !== kind));
+  announcements.push({message, kind, stillTrue});
+  speakSoon();
+}
+function speakSoon() {
+  clearTimeout(announceTimer);
+  announceTimer = setTimeout(() => {
+    const element = document.getElementById('announcer');
+    if (!element || dialog.open) return;
+    const text = announcements.filter(item => item.stillTrue()).map(item => item.message).join(' ');
+    announcements = [];
+    if (!text) return;
+    // An empty moment first, so the same message twice is read twice.
+    element.textContent = '';
+    setTimeout(() => { element.textContent = text; }, 50);
+  }, 500);
 }
 function toast(message, undo = false) {
   // Never report success over a failed save.
@@ -187,6 +203,7 @@ function toast(message, undo = false) {
   const element = document.getElementById('toast');
   element.innerHTML = `${escapeText(message)}${undo ? '<button data-action="undo">Undo</button>' : ''}`;
   element.classList.add('visible');
+  announce(message + (undo ? ' Undo is available.' : ''), saveFailed ? 'not saved' : '');
   hideToastLater(undo ? 10000 : 6500);
 }
 // The message waits while it is being pointed at or has keyboard focus, so Undo is not missed.
@@ -543,9 +560,16 @@ function localRecap(month) {
 function resultTag(generated) {
   return `<span class="suggested">${generated ? 'AI · ' + aiProviders[aiProvider].name : 'Built-in · works offline'}</span>`;
 }
-function resetAICoach() {
-  coachRequest++;
-  coachResult = null; coachSnapshotKey = ''; coachError = ''; coachLoading = false;
+// Forgets AI text, and ignores any request still running, after the key, provider or model changes.
+function resetAI() { recaps.clear(); coaching = null; }
+function currentRecap(month) {
+  const {total, count, byCategory, daily} = monthSummary(month);
+  const figures = JSON.stringify([total, count, byCategory.map(cat => cat.amount), daily]), saved = recaps.get(month);
+  return saved?.figures === figures ? saved : {figures, loading:false, text:'', error:''};
+}
+function currentCoaching(snapshot) {
+  const figures = JSON.stringify(snapshot);
+  return coaching?.figures === figures ? coaching : {figures, loading:false, result:null, error:''};
 }
 function chart() {
   const week = weekInfo();
@@ -578,7 +602,7 @@ function inbox() {
   return `${pageHeading('inbox', 'Expense inbox', 'Review incoming payments and choose a category.',
     `<button class="outline-button" data-action="simulate">${icon('phone',18)} Simulate UPI</button>`)}
     ${item ? `<div class="inbox-layout"><div class="swipe-area"><div class="pending-label">${state.pending.length} awaiting review</div>
-      <div class="card-stack"><div class="swipe-card payment-card payment-${suggested.id}" id="swipe-card" tabindex="0" aria-label="Expense card. Use arrow keys to choose a category.">
+      <div class="card-stack"><div class="swipe-card payment-card payment-${suggested.id}" id="swipe-card" tabindex="0" role="group" aria-label="${escapeText(item.merchant)}, ${money(item.amount)}, ${dateLabel(item.date)}. Suggested: ${suggested.name}. Use arrow keys to choose a category.">
         <span class="payment-card-mark" aria-hidden="true">UPI</span>
         <span class="category-icon ${suggested.id}">${icon(suggested.icon,24)}</span>
         <div class="swipe-amount">${money(item.amount)}</div><h2>${escapeText(item.merchant)}</h2>
@@ -593,7 +617,7 @@ function coach() {
   const cost = amountToPaise(scenario);
   const snapshot = weeklySnapshot();
   const {current, previousComparable} = snapshot;
-  const generated = coachSnapshotKey === JSON.stringify(snapshot) ? coachResult : null;
+  const {result:generated, loading, error} = currentCoaching(snapshot);
   const result = generated || localCoach(snapshot);
   const difference = Math.round((current.totalRupees-previousComparable.totalRupees)*100);
   const comparison = previousComparable.expenseCount
@@ -614,20 +638,20 @@ function coach() {
       </section>
       <section class="section-panel ai-recap"><span class="coach-icon">${icon('spark',22)}</span><h2>Your weekly coaching</h2>
         <p>A pattern, a comparison and one practical step from your recorded spending.</p>
-        ${result ? `${resultTag(generated)}<div class="generated-recap coach-result" aria-live="polite">
+        ${result ? `${resultTag(generated)}<div class="generated-recap coach-result">
           <h3>Spending pattern</h3><p>${escapeText(result.observation)}</p>
           <h3>Weekly comparison</h3><p>${escapeText(result.comparison)}</p>
           <h3>One next step</h3><p>${escapeText(result.action)}</p>
           ${result.limitation ? `<p class="coach-limitation">${escapeText(result.limitation)}</p>` : ''}
         </div>` : ''}
-        ${coachError ? `<p class="error-message" role="alert">${escapeText(coachError)} The built-in coach still works.</p>` : ''}
-        ${apiKey ? `<button class="primary" data-action="generate-coach" ${coachLoading ? 'aria-disabled="true"' : current.expenseCount ? '' : 'disabled'}>${coachLoading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>`
+        ${error ? `<p class="error-message" role="alert">${escapeText(error)} The built-in coach still works.</p>` : ''}
+        ${apiKey ? `<button class="primary" data-action="generate-coach" ${loading ? 'aria-disabled="true"' : current.expenseCount ? '' : 'disabled'}>${loading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>`
           : '<button class="outline-button" data-action="navigate" data-id="settings">Add optional AI</button>'}
         ${!current.expenseCount ? '<small>Record an expense this week to see coaching.</small>' : ''}
         ${apiKey ? `<small>Using AI sends category totals, counts, daily amounts and your weekly allowance to ${aiProviders[aiProvider].name}. Names and merchants are excluded.</small>` : ''}
       </section>
     </div>
-    <section class="section-panel simulator"><h2>Can I afford it?</h2><p>Preview a purchase against your available weekly allowance.</p><form id="scenario-form"><label><span>Purchase amount (₹) ${regionLabel('amount')}</span><input name="cost" type="number" min="0.01" max="${maxRupees}" step="0.01" required value="${escapeText(scenario)}" placeholder="e.g. 600"></label><button class="primary">Calculate impact ${icon('arrow',17)}</button></form>
+    <section class="section-panel simulator"><h2>Can I afford it?</h2><p>Preview a purchase against your available weekly allowance.</p><form id="scenario-form"><label><span>Purchase amount (₹) ${regionLabel('amount')}</span><input name="cost" type="number" min="0.01" max="${maxRupees}" step="0.01" required value="${escapeText(scenarioDraft ?? scenario)}" placeholder="e.g. 600"></label><button class="primary">Calculate impact ${icon('arrow',17)}</button></form>
     ${scenario && cost > 0 ? `<div class="scenario-result"><h3>${available-cost >= 0 ? 'Within your allowance' : 'Above your allowance'}</h3><p>After ${money(cost)}, you would have <strong>${money(available-cost)}</strong> available this week. ${available-cost < 0 ? 'Consider delaying the purchase or adjusting your plan.' : 'Your planned savings reserve stays included.'}</p></div>` : ''}</section>
     <p class="footnote">The built-in coach and affordability calculator work on this device. AI runs only when you request it.</p>`;
 }
@@ -687,7 +711,7 @@ function chooseMonth(field, explain) {
     return;
   }
   if (month === recapMonth) return;
-  recapMonth = month; recapError = '';
+  recapMonth = month;
   const page = document.createElement('template'), heading = field.closest('.page-heading');
   page.innerHTML = recap();
   while (heading.nextSibling) heading.nextSibling.remove();
@@ -695,9 +719,8 @@ function chooseMonth(field, explain) {
 }
 function recap() {
   const summary = monthSummary(recapMonth);
-  const generated = recaps.get(recapMonth);
+  const {text:generated, loading, error} = currentRecap(recapMonth);
   const text = generated || localRecap(recapMonth);
-  const loading = recapLoading === recapMonth;
   return `${pageHeading('recap', 'Monthly recap', 'A closer look at your spending this month.',
     `<label class="month-select">Recap month<input id="recap-month" type="month" placeholder="YYYY-MM" value="${recapMonth}" min="${minDate.slice(0,7)}" max="${dateKey(new Date()).slice(0,7)}"></label>`)}
     <div class="recap-overview"><div><span>Total spent</span><strong>${money(summary.total)}</strong></div><div><span>Expenses</span><strong>${summary.count}</strong></div><div><span>Daily average</span><strong>${money(Math.round(summary.total / summary.elapsed))}</strong></div></div>
@@ -710,8 +733,8 @@ function recap() {
     }).join('')}</div></section>
     <section class="section-panel ai-recap"><span class="coach-icon">${icon('spark',22)}</span><h2>Your spending recap</h2>
     <p>A short summary of the month and one practical suggestion.</p>
-    ${text ? `${resultTag(generated)}<div class="generated-recap" aria-live="polite">${escapeText(text)}</div>` : ''}
-    ${recapError ? `<p class="error-message" role="alert">${escapeText(recapError)} The built-in recap still works.</p>` : ''}
+    ${text ? `${resultTag(generated)}<div class="generated-recap">${escapeText(text)}</div>` : ''}
+    ${error ? `<p class="error-message" role="alert">${escapeText(error)} The built-in recap still works.</p>` : ''}
     ${apiKey ? `<button class="primary" data-action="generate-recap" ${loading ? 'aria-disabled="true"' : summary.count ? '' : 'disabled'}>${loading ? 'Generating…' : generated ? 'Regenerate with AI' : 'Rewrite with AI'} ${icon('arrow',17)}</button>` : '<button class="outline-button" data-action="navigate" data-id="settings">Add optional AI</button>'}
     ${apiKey ? `<small>Using AI sends category totals and daily amounts to ${aiProviders[aiProvider].name}. Your name and merchant names are excluded.</small>` : ''}</section></div>`;
 }
@@ -727,6 +750,7 @@ function historyResults() {
   const sum = items => items.reduce((total,item) => total + item.amount,0);
   return `<p class="result-summary">${entries.length} ${entries.length === 1 ? 'expense' : 'expenses'} · ${money(sum(entries))}</p>${[...days].map(([day,items]) => `<section class="day-group" style="--rows:${items.length}"><h3><span>${names[day] ? names[day] + ' · ' : ''}${dateLabel(day)}</span><span>${money(sum(items))}</span></h3>${items.map(expenseRow).join('')}</section>`).join('')}`;
 }
+function announceResults() { announce(document.querySelector('#history-results :is(.result-summary,.empty)').textContent, 'results'); }
 function historyView() {
   const chips = [{id:'all',name:'All'},...categories];
   return `${pageHeading('history', 'Transaction history', 'Review and edit your saved expenses.',
@@ -817,9 +841,11 @@ function expenseDialog(item, simulated = false) {
     <div class="form-actions">${item ? `<button type="button" class="secondary" data-action="delete-expense" data-id="${escapeText(item.id)}">Delete</button>` : ''}<button class="primary" type="submit">${simulated ? 'Send to inbox' : 'Save expense'}</button></div>`, simulated ? 'simulate-form' : 'expense-form');
   dialog.dataset.editId = item?.id || '';
 }
-function classify(id) {
-  const item = state.pending.shift();
-  if (!item) return;
+function classify(id, item = state.pending[0]) {
+  // The list may have changed during the card's animation, so sort the payment that was on the card.
+  const index = state.pending.findIndex(entry => entry.id === item?.id);
+  if (index < 0) return;
+  [item] = state.pending.splice(index,1);
   const saved = {...item, category:id}; delete saved.suggested;
   state.expenses.push(saved);
   lastAction = {type:'classify', item};
@@ -830,12 +856,13 @@ function animateClassify(id, direction = null) {
   const card = document.getElementById('swipe-card');
   if (!card || matchMedia('(prefers-reduced-motion: reduce)').matches) { classify(id); return; }
   swipeBusy = true;
+  const item = state.pending[0];
   const vector = direction || ({food:[-1,0], shopping:[1,0], transport:[0,-1], other:[0,1]})[id];
   card.classList.remove('dragging');
   card.classList.add('departing');
   card.style.transform = `translate(${vector[0]*120}%,${vector[1]*120}%) rotate(${vector[0]*15}deg) scale(.94)`;
   card.style.opacity = '0';
-  setTimeout(() => { swipeBusy = false; classify(id); }, 260);
+  setTimeout(() => { swipeBusy = false; classify(id,item); }, 260);
 }
 // A second finger anywhere means a pinch or two-finger scroll, so it ends the drag. bindSwipe() sets this for each new card.
 let cancelSwipe = () => {};
@@ -908,12 +935,20 @@ function bindSwipe() {
     if (chosen) { event.preventDefault(); animateClassify(chosen); }
   });
 }
+// Only the AI panel is redrawn when a reply arrives, so an amount or month being typed is left alone.
+function redrawAI(content) {
+  const panel = app.querySelector('.ai-recap'), focused = panel.contains(document.activeElement) ? focusedControl() : '';
+  const page = document.createElement('template');
+  page.innerHTML = content;
+  panel.replaceWith(page.content.querySelector('.ai-recap'));
+  if (focused) focusOn(focused);
+}
+function clearRecapErrors() { for (const item of recaps.values()) item.error = ''; }
 async function generateRecap() {
-  if (!apiKey || recapLoading) return;
-  const month = recapMonth;
-  const summary = monthSummary(month);
-  if (!summary.count) return;
-  recapLoading = month; recapError = ''; render();
+  const month = recapMonth, summary = monthSummary(month), before = currentRecap(month);
+  if (!apiKey || before.loading || !summary.count) return;
+  const request = {...before, loading:true, error:''};
+  recaps.set(month,request); render();
   try {
     const response = await pocketFetch('/api/recap', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -930,19 +965,20 @@ async function generateRecap() {
     const result = await response.json();
     if (!response.ok) throw new Error(result.error || 'The AI request failed. Please try again.');
     if (!result.text) throw new Error('The model returned no recap. Please try again.');
-    recaps.set(month,result.text);
+    request.text = result.text;
   } catch (error) {
-    recapError = error instanceof TypeError ? 'Could not complete the AI request. Check your connection.' : error.message;
+    request.error = error instanceof TypeError ? 'Could not complete the AI request. Check your connection.' : error.message;
   } finally {
-    recapLoading = '';
-    if (view === 'recap') render();
+    request.loading = false;
+    if (!request.error) announce('Your AI recap is ready.', 'recap', () => view === 'recap' && recapMonth === month && currentRecap(month) === request);
+    if (view === 'recap' && recapMonth === month && recaps.get(month) === request) redrawAI(recap());
   }
 }
 async function generateCoach() {
-  const snapshot = weeklySnapshot();
-  if (!apiKey || coachLoading || !snapshot.current.expenseCount) return;
-  const request = ++coachRequest;
-  coachLoading = true; coachError = ''; render();
+  const snapshot = weeklySnapshot(), before = currentCoaching(snapshot);
+  if (!apiKey || before.loading || !snapshot.current.expenseCount) return;
+  const request = coaching = {...before, loading:true, error:''};
+  render();
   try {
     const response = await pocketFetch('/api/weekly-coach', {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -954,24 +990,20 @@ async function generateCoach() {
     if (!response.ok) throw new Error(result.error || 'The AI request failed. Please try again.');
     if (!result.coach?.observation || !result.coach?.comparison || !result.coach?.action)
       throw new Error('The model returned an incomplete review. Please try again.');
-    if (request === coachRequest && JSON.stringify(snapshot) === JSON.stringify(weeklySnapshot())) {
-      coachResult = result.coach; coachSnapshotKey = JSON.stringify(snapshot);
-    }
+    request.result = result.coach;
   } catch (error) {
-    if (request === coachRequest)
-      coachError = error instanceof TypeError ? 'Could not complete the AI request. Check your connection.' : error.message;
+    request.error = error instanceof TypeError ? 'Could not complete the AI request. Check your connection.' : error.message;
   } finally {
-    if (request === coachRequest) {
-      coachLoading = false;
-      if (view === 'coach') render();
-    }
+    request.loading = false;
+    if (!request.error) announce('Your AI coaching is ready.', 'coach', () => view === 'coach' && currentCoaching(weeklySnapshot()) === request);
+    if (view === 'coach' && coaching === request) redrawAI(coach());
   }
 }
 document.addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action, id = button.dataset.id;
-  if (action === 'navigate') { go(id); recapError = ''; render(); document.querySelector('.main-content')?.classList.add('arriving'); window.scrollTo(0,0); }
+  if (action === 'navigate') { go(id); clearRecapErrors(); render(); document.querySelector('.main-content')?.classList.add('arriving'); window.scrollTo(0,0); }
   if (action === 'pick-theme') { themeDialog(); refocus('theme',state.theme); }
   if (action === 'theme') {
     state.theme = id; persist(); render();
@@ -979,8 +1011,8 @@ document.addEventListener('click', event => {
     refocus('theme',id);
   }
   if (action === 'draft-theme') { draft.theme = id; render(); }
-  if (action === 'filter') { filter = id; render(); }
-  if (action === 'clear-filters') { filter = 'all'; search = ''; render(); }
+  if (action === 'filter') { filter = id; render(); announceResults(); }
+  if (action === 'clear-filters') { filter = 'all'; search = ''; render(); announceResults(); }
   if (action === 'setup-back') { keepGoalFields(); welcomeStep = Math.max(0,welcomeStep-1); render(); }
   if (action === 'setup') { draft = newDraft(); welcomeStep = 0; go('welcome'); render(); }
   if (action === 'explore') { state.setup = true; persist(); go('home',true); render(); }
@@ -994,7 +1026,7 @@ document.addEventListener('click', event => {
   if (action === 'classify') animateClassify(id);
   if (action === 'generate-recap') generateRecap();
   if (action === 'generate-coach') generateCoach();
-  if (action === 'clear-key') { apiKey = ''; recaps.clear(); resetAICoach(); render(); toast('API key cleared.'); }
+  if (action === 'clear-key') { apiKey = ''; resetAI(); render(); toast('API key cleared.'); }
   if (action === 'edit-goal') {
     const profile = state.profile;
     showDialog('Edit savings goal', `<label>Goal name<input name="aim" required ${notBlank} maxlength="60" autofocus value="${escapeText(profile.aim)}"></label><div class="form-row"><label><span>Target (₹) ${regionLabel('target')}</span><input name="target" required type="number" min="1" max="${maxRupees}" step="0.01" value="${profile.target/100}"></label><label><span>Saved (₹) ${regionLabel('saved')}</span><input name="saved" required type="number" min="0" max="${maxRupees}" step="0.01" value="${profile.saved/100}"></label></div><div class="form-actions"><button class="primary">Save goal</button></div>`,'goal-form');
@@ -1012,7 +1044,8 @@ document.addEventListener('click', event => {
 });
 document.addEventListener('input', event => {
   // Only the results change, so typing keeps its place.
-  if (event.target.id === 'history-search') { search = event.target.value; document.getElementById('history-results').innerHTML = historyResults(); }
+  if (event.target.id === 'history-search') { search = event.target.value; document.getElementById('history-results').innerHTML = historyResults(); announceResults(); }
+  if (event.target.form?.id === 'scenario-form') scenarioDraft = event.target.value;
   // Update as soon as the month is complete, so leaving the field never replaces the control being moved to.
   if (event.target.id === 'recap-month') chooseMonth(event.target, false);
 });
@@ -1020,7 +1053,7 @@ document.addEventListener('change', event => {
   if (event.target.id === 'ai-provider' && aiProviders[event.target.value]) {
     // A key belongs to one provider, so never carry it over to another.
     aiProvider = event.target.value; apiKey = ''; apiModel = aiProviders[aiProvider].model;
-    recaps.clear(); resetAICoach(); render();
+    resetAI(); render();
   }
   // While the field has focus the month may be half typed, so problems are explained on leaving it or on Enter.
   if (event.target.id === 'recap-month') chooseMonth(event.target, !drawing && document.activeElement !== event.target);
@@ -1067,31 +1100,36 @@ document.addEventListener('submit', event => {
     if (!merchant || !Number.isSafeInteger(amount) || amount <= 0) return;
     const editId = form.id === 'expense-form' ? dialog.dataset.editId : '';
     const entry = {id:editId || uid(),merchant,amount,date:data.date};
+    let message = 'Expense saved.';
     if (form.id === 'simulate-form') {
       state.pending.push({...entry,simulated:true,suggested:suggest(merchant)});
-      go('inbox'); toast('Simulated payment added to inbox.');
+      go('inbox'); message = 'Simulated payment added to inbox.';
     } else {
       entry.category = data.category;
       // Another tab may have deleted the expense during the edit, so add it back.
       if (state.expenses.some(item => item.id === editId)) state.expenses = state.expenses.map(item => item.id === editId ? entry : item);
       else state.expenses.push(entry);
-      toast('Expense saved.');
     }
-    dialog.close(); persist(); render();
+    // Save first, so the message can say if saving failed.
+    dialog.close(); persist(); render(); toast(message);
   }
   if (form.id === 'goal-form') {
     state.profile.aim = data.aim.trim() || state.profile.aim;
     state.profile.target = amountToPaise(data.target); state.profile.saved = amountToPaise(data.saved);
     dialog.close(); persist(); render(); toast('Savings goal updated.');
   }
-  if (form.id === 'scenario-form') { scenario = data.cost; render(); }
+  if (form.id === 'scenario-form') {
+    scenario = scenarioDraft = data.cost; render();
+    announce([...app.querySelector('.scenario-result').children].map(part => part.textContent).join('. '), 'answer');
+  }
   if (form.id === 'api-form') {
     apiKey = data.key.trim() || apiKey;
     apiModel = data.model.trim();
-    recaps.clear(); resetAICoach(); render(); toast('AI settings applied for this session.');
+    resetAI(); render(); toast('AI settings applied for this session.');
   }
 });
 dialog.addEventListener?.('close', () => {
+  if (announcements.length) speakSoon();
   if (pageOutdated && !dialog.open) render();
   // The page may have been redrawn while the dialog was open.
   if (dialogOpener && (document.activeElement === document.body || dialog.contains(document.activeElement))) focusOn(dialogOpener);
@@ -1099,14 +1137,13 @@ dialog.addEventListener?.('close', () => {
 globalThis.addEventListener?.('popstate', event => {
   if (dialog.open) { dialog.close(); try { history.pushState({view}, ''); } catch { /* Not allowed inside some embedded pages. */ } return; }
   view = state.setup ? event.state?.view || 'home' : 'welcome';
-  recapError = ''; render(); focusOn('[data-page-title]'); window.scrollTo(0,0);
+  clearRecapErrors(); render(); focusOn('[data-page-title]'); window.scrollTo(0,0);
 });
 try { history.replaceState({view}, ''); } catch { /* Not allowed inside some embedded pages. */ }
 // Another tab saved a change: use it here too, so neither tab overwrites the other.
 globalThis.addEventListener?.('storage', event => {
   if (event.key !== key || !event.newValue) return;
   state = readState(); lastAction = null;
-  recaps.clear(); resetAICoach();
   if (view === 'welcome') return;
   if (dialog.open) pageOutdated = true; else render();
 });

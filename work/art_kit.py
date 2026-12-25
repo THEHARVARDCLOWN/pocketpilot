@@ -119,12 +119,13 @@ def palmyra(h=150):
     return b + e(-5, -h + 4, 5, fill=DEEP, w=1.6) + e(6, -h + 5, 5, fill=DEEP, w=1.6)
 
 MOTION = ("@media(prefers-reduced-motion:no-preference){"
-          ".nod{animation:nod 3.2s ease-in-out infinite;transform-origin:100px 84px}"
-          ".sway{animation:nod 3.2s ease-in-out -1.6s infinite;transform-origin:100px 120px}"
-          ".flicker{animation:fl 1.7s ease-in-out infinite;transform-origin:100px 86px}"
-          ".steam{animation:st 3s ease-in-out infinite}"
-          ".drop{animation:dr 3.4s ease-in-out infinite}}"
-          "@keyframes nod{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}"
+          ".nod{animation:nod 4.8s ease-in-out;transform-origin:100px 84px}"
+          ".sway{animation:sway 4.8s ease-in-out;transform-origin:100px 120px}"
+          ".flicker{animation:fl 1.6s ease-in-out 3;transform-origin:100px 86px}"
+          ".steam{animation:st 2.4s ease-in-out 2}"
+          ".drop{animation:dr 3.4s ease-in-out}}"
+          "@keyframes nod{17%,83%{transform:rotate(-5deg)}50%{transform:rotate(5deg)}}"
+          "@keyframes sway{17%,83%{transform:rotate(5deg)}50%{transform:rotate(-5deg)}}"
           "@keyframes fl{50%{transform:scaleY(.93)}}"
           "@keyframes st{50%{opacity:.35;transform:translateY(-3px)}}"
           "@keyframes dr{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(7px)}}")

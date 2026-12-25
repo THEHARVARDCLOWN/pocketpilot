@@ -10,7 +10,7 @@ if (!part) {
   process.exit(codes.some(Boolean) ? 1 : 0);
 }
 
-const browser = await openBrowser({'/':'outputs/pocketpilot-web'});
+const browser = await openBrowser({'/':'outputs/pocketpilot-web', '/android/':'outputs/pocketpilot-android/app/src/main/assets/www'});
 const {run, open, press, size, motion, errors} = browser;
 let failed = 0;
 const check = (name, problems) => {
@@ -213,6 +213,56 @@ try {
       if (!document.querySelector('[role=alert]') || document.activeElement !== button()) bad.push(page + ' does not explain the error or loses focus');
     } window.fetch = real; apiKey = ''; return bad;`));
 
+  // AI text belongs to its month and figures. Replies are given by hand here, and nothing is sent.
+  await fresh(); await open('/');
+  check('AI text stays with its month, figures and key', await run(`const bad = [], real = window.fetch, asked = [], q = s => document.querySelector(s), shows = text => q('.ai-recap').textContent.includes(text), pause = () => new Promise(done => setTimeout(done, 20));
+    window.fetch = () => new Promise(done => asked.push(result => { done({ok:true, headers:{get:() => 'application/json'}, json:async () => result}); return pause(); }));
+    const words = {coach:{observation:'AI-WEEK', comparison:'b', action:'c'}}, past = new Date(); past.setDate(0); const last = dateKey(past), now = recapMonth;
+    state.expenses.push({id:'last', merchant:'Last', amount:5000, category:'food', date:last}); apiKey = 'test'; view = 'coach'; render();
+    q('[data-action=generate-coach]').click(); q('[data-action=generate-coach]').click(); if (asked.length !== 1) bad.push('two clicks ask ' + asked.length + ' times');
+    const field = q('[name=cost]'); field.focus(); field.value = '12'; field.dispatchEvent(new Event('input', {bubbles:true})); await asked[0](words);
+    if (q('[name=cost]') !== field || document.activeElement !== field || field.value !== '12') bad.push('a reply disturbs the purchase being typed');
+    render(); if (q('[name=cost]').value !== '12') bad.push('the purchase is lost when the page is redrawn');
+    state.theme = 'punjab'; persist(); render(); if (!shows('AI-WEEK')) bad.push('a theme change removes the text');
+    const item = state.expenses.shift(); persist(); render(); if (shows('AI-WEEK')) bad.push('the text stays after the figures change');
+    state.expenses.unshift(item); persist(); render(); if (!shows('AI-WEEK')) bad.push('the text does not return with its figures');
+    view = 'recap'; render(); q('[data-action=generate-recap]').click(); recapMonth = last.slice(0, 7); render(); q('[data-action=generate-recap]').click(); if (asked.length !== 3) bad.push('two months cannot be asked for at once');
+    await asked[1]?.({text:'AI-NOW'}); if (shows('AI-NOW')) bad.push('one month shows the text of another'); recapMonth = now; render(); if (!shows('AI-NOW')) bad.push('the first month has no text');
+    view = 'settings'; render(); q('[data-action=clear-key]').click(); apiKey = 'new'; await asked[2]?.({text:'AI-OLD'}); view = 'recap'; recapMonth = last.slice(0, 7); render(); if (shows('AI-OLD')) bad.push('a reply for a cleared key is shown');
+    recapMonth = now; apiKey = ''; window.fetch = real; return bad;`));
+
+  await fresh(); await open('/');
+  check('each action is announced once', await run(`const bad = [], q = s => document.querySelector(s), box = q('#announcer'), heard = []; if (!box) return ['there is no announcer'];
+    new MutationObserver(() => { if (box.textContent) heard.push(box.textContent); }).observe(box, {childList:true, characterData:true, subtree:true});
+    const says = async (name, wanted, act) => { heard.length = 0; act(); for (let i = 0; i < 80 && !heard.length; i++) await new Promise(done => setTimeout(done, 25)); await new Promise(done => setTimeout(done, 80)); if (heard.length !== 1 || !heard[0].startsWith(wanted)) bad.push(name + ' says ' + JSON.stringify(heard)); };
+    const save = () => { expenseDialog(); q('[name=merchant]').value = 'Tea'; q('[name=amount]').value = 5; q('#expense-form').requestSubmit(); };
+    await says('saving', 'Expense saved.', save);
+    await says('deleting', 'Expense deleted. Undo is available.', () => { view = 'history'; render(); q('[data-action=edit-expense]').click(); q('[data-action=delete-expense]').click(); });
+    await says('searching', '1 expense', () => { for (const text of ['m', 'metro']) { q('#history-search').value = text; q('#history-search').dispatchEvent(new Event('input', {bubbles:true})); } });
+    await says('checking a purchase', 'Within your allowance. After ₹10,', () => { view = 'coach'; render(); q('[name=cost]').value = 10; q('#scenario-form').requestSubmit(); });
+    const real = Storage.prototype.setItem; Storage.prototype.setItem = () => { throw new Error('full'); }; await says('a failed save', 'Changes could not be saved', save); Storage.prototype.setItem = real;
+    if (q('#announcer') !== box) bad.push('the announcer was redrawn'); return bad;`));
+
+  await motion('no-preference'); await fresh(); await open('/');
+  check('the payment on the card is the one sorted', await run(`const pay = id => ({id, merchant:id, amount:100, date:dateKey(new Date()), suggested:'food'}); state.expenses = []; state.pending = ['a', 'b'].map(pay); view = 'inbox'; render();
+    animateClassify('shopping'); state.pending.unshift(pay('new')); render(); for (let i = 0; i < 80 && swipeBusy; i++) await new Promise(done => setTimeout(done, 25));
+    const got = state.expenses.map(item => item.id + ':' + item.category).join() + '|' + state.pending.map(item => item.id).join(); return got === 'a:shopping|new,b' ? [] : [got];`));
+  check('the characters move, then stop within 5 seconds', await run(`const bad = [], box = document.createElement('div'); document.body.append(box);
+    for (const theme of Object.keys(themes).filter(id => themes[id].look === 'folk')) for (const file of [sticker(theme, 'goal'), 'assets/' + theme + '/town/welcome.svg']) {
+      box.innerHTML = await (await fetch(file)).text(); const ends = box.getAnimations({subtree:true}).map(item => item.effect.getComputedTiming().endTime); if (!ends.length || Math.max(...ends) > 5000) bad.push(file + ' ends at ' + ends);
+    } box.remove(); return bad;`));
+  await motion('reduce');
+
+  // The Android page, with a stand-in for the phone
+  const {identifier} = await browser.send('Page.addScriptToEvaluateOnNewDocument', {source:`window.incoming = []; window.PocketPilotAndroid = {hasNotificationAccess:() => true, captureEnabled:() => true, pendingPayments:() => JSON.stringify(incoming), acknowledgePayments:() => { incoming = []; }};`});
+  await fresh(`s.pending = ['upi-1', 'upi-2'].map(id => ({id, merchant:id, amount:100, date:dateKey(new Date()), suggested:'food'}))`); await open('/android/');
+  check('Android keeps Undo, focus and setup fields', await run(`const bad = [], q = s => document.querySelector(s), first = () => state.pending.map(item => item.id).join(), message = () => q('#toast').textContent, review = () => q('[onclick^=editIncoming]');
+    view = 'inbox'; render(); review().focus(); review().click(); discardIncoming(); if (first() !== 'upi-2' || document.activeElement !== review()) bad.push('discarding leaves ' + first() + ' and focus on ' + document.activeElement.tagName);
+    incoming = [{id:'upi-3', merchant:'c', amount:100, date:dateKey(new Date())}]; syncPayments(); if (first() !== 'upi-2,upi-3' || !q('#toast [data-action=undo]')) bad.push('an arriving payment takes Undo away'); else q('#toast button').click();
+    if (first() !== 'upi-1,upi-2,upi-3') bad.push('Undo leaves ' + first()); q('#toast').classList.remove('visible'); for (let i = 0; i < 60 && !message().includes('added'); i++) await new Promise(done => setTimeout(done, 25)); if (!message().includes('Payment added')) bad.push('the arrival is never reported');
+    draft = newDraft(); view = 'welcome'; welcomeStep = 1; render(); q('[name=aim]').value = 'Bicycle'; pocketPilotBack(); welcomeStep = 1; render(); if (q('[name=aim]').value !== 'Bicycle') bad.push('Back loses the goal'); return bad;`));
+  await browser.send('Page.removeScriptToEvaluateOnNewDocument', {identifier});
+
   await fresh(); await open('/');
   check('recap refuses months that make no sense', await run(`const bad = []; view = 'recap'; const now = dateKey(new Date()).slice(0, 7);
     for (const value of ['2099-05', 'hello', '2026-13', '']) { recapMonth = now; render(); const field = document.querySelector('#recap-month'); field.type = 'text'; field.value = value; field.dispatchEvent(new Event('change', {bubbles:true})); if (recapMonth !== now) bad.push('"' + value + '" was accepted'); }
@@ -327,10 +377,13 @@ try {
     let [x, y] = await place(); const [left, top, dx, dy] = second;
     await finger('touchStart', [x, y]); await finger('touchStart', [x, y], [x + left, y + top]); await wait(hold);
     for (let i = 1; i <= 8; i++) { await finger('touchMove', [x + first[0]*i/8, y + first[1]*i/8], [x + left + dx*i/8, y + top + dy*i/8]); await wait(16); }
-    await finger('touchEnd'); await wait(120); await browser.send('Emulation.setPageScaleFactor', {pageScaleFactor:1});
+    await finger('touchEnd'); await wait(120);
     const after = await run(`const card = document.querySelector('#swipe-card'); return state.expenses.map(item => item.category).join() + (card ? card.style.transform + (card.dataset.hint || '') : '');`);
     if (after) { pinches.push(`${name} leaves "${after}"`); continue; }
-    [x, y] = await place(); await finger('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await finger('touchMove', [x - 16*i, y]); await wait(16); } await finger('touchEnd'); await wait(120);
+    // The gesture zoomed the page, and a swipe on a zoomed page moves it instead. A busy computer can apply the zoom late, so wait until it stays at 1.
+    for (let i = 0, steady = 0; i < 100 && steady < 4; i++) { steady = await run('return visualViewport.scale') === 1 ? steady + 1 : 0; if (!steady) await browser.send('Emulation.setPageScaleFactor', {pageScaleFactor:1}); await wait(25); }
+    [x, y] = await place(); await finger('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await finger('touchMove', [x - 16*i, y]); await wait(16); } await finger('touchEnd');
+    for (let i = 0; i < 40 && !await run('return state.expenses.length'); i++) await wait(25);
     if (await run(`return state.expenses.map(item => item.category).join()`) !== 'food') pinches.push(`a swipe after ${name} does not save`);
   }
   check('two fingers on the swipe card save nothing', pinches);

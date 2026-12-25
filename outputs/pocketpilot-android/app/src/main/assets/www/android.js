@@ -9,8 +9,8 @@ settings = function () {
     <p>Android notification access lets PocketPilot see notifications. When capture is on, it looks for outgoing payments from PhonePe, Google Pay, Paytm and BHIM. Review each payment in Inbox.</p>
     <p><strong>Android access</strong> · ${access ? 'Granted' : 'Not granted'}</p>
     <div class="form-actions">
-      <button class="outline-button" type="button" onclick="nativeApp.openNotificationSettings()">Open Android notification access</button>
-      <button class="primary" type="button" ${!access && !enabled ? 'disabled' : ''}
+      <button class="outline-button" type="button" id="open-access" onclick="nativeApp.openNotificationSettings()">Open Android notification access</button>
+      <button class="primary" type="button" id="capture-toggle" ${!access && !enabled ? 'disabled' : ''}
         onclick="toggleCapture()">${enabled ? 'Turn capture off' : 'Turn capture on'}</button>
     </div>
     <p class="field-hint">Only the amount, date and a short payment label are kept. Notification text stays on the device. Some payment alerts may be missed.</p>
@@ -28,7 +28,7 @@ inbox = function () {
   let html = webInbox();
   if (state.pending[0]?.id.startsWith('upi-')) {
     html = html.replace('Simulated UPI ·', 'UPI notification ·')
-      .replace('<p class="swipe-hint">', '<button class="outline-button" type="button" onclick="editIncoming()">Review payment details</button><p class="swipe-hint">');
+      .replace('<p class="swipe-hint">', '<button class="outline-button" type="button" id="review-payment" onclick="editIncoming()">Review payment details</button><p class="swipe-hint">');
   }
   const active = nativeApp.hasNotificationAccess() && nativeApp.captureEnabled();
   const banner = `<section class="demo-notice"><span>UPI capture · ${active ? 'On' : 'Off'}</span>
@@ -45,7 +45,12 @@ function editIncoming() {
     <button class="primary" type="submit">Update details</button></div>`, 'android-payment-form');
 }
 function discardIncoming() {
-  state.pending.shift(); dialog.close(); persist(); render(); toast('Payment discarded.');
+  const item = state.pending.shift();
+  dialog.close();
+  if (!item) return;
+  // Undo puts it back at the front of the inbox, as it does for a sorted payment.
+  lastAction = {type:'classify', item};
+  persist(); render(); toast('Payment discarded.',true);
 }
 document.addEventListener('submit', event => {
   if (event.target.id !== 'android-payment-form') return;
@@ -56,6 +61,13 @@ document.addEventListener('submit', event => {
   Object.assign(item, {merchant:data.merchant.trim(), amount, date:data.date, suggested:suggest(data.merchant)});
   dialog.close(); persist(); render(); toast('Payment details updated.');
 });
+// Waits for the message on screen to go, so an incoming payment never takes Undo away.
+let arrivalTimer;
+function reportArrival() {
+  clearTimeout(arrivalTimer);
+  if (document.querySelector('#toast.visible')) arrivalTimer = setTimeout(reportArrival, 500);
+  else if (state.pending.length) toast('Payment added to the review inbox.');
+}
 function syncPayments() {
   if (!state.setup || state.demo || dialog.open || swipeBusy) return;
   try {
@@ -78,7 +90,7 @@ function syncPayments() {
     nativeApp.acknowledgePayments(JSON.stringify(ack));
     if (changed) {
       if (view === 'inbox' || view === 'home') render();
-      toast('Payment added to the review inbox.');
+      reportArrival();
     }
   } catch { /* Keep native records until they can be saved. */ }
 }
@@ -88,7 +100,7 @@ window.pocketPilotResume = function () {
 };
 window.pocketPilotBack = function () {
   if (dialog.open) { dialog.close(); return true; }
-  if (view === 'welcome' && welcomeStep > 0) { welcomeStep--; render(); return true; }
+  if (view === 'welcome' && welcomeStep > 0) { keepGoalFields(); welcomeStep--; render(); return true; }
   if (view !== 'home' && state.setup) { view = 'home'; render(); window.scrollTo(0,0); return true; }
   return false;
 };
