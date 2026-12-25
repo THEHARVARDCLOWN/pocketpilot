@@ -124,7 +124,7 @@ button:hover { filter:brightness(.97); }
 .pending-label,.suggested { font-size:13px; font-weight:650; color:var(--muted); }
 .card-stack { position:relative; padding:18px 8px 9px; }
 .card-stack::before { content:""; position:absolute; inset:25px 4px 3px; background:var(--surface); border:1px solid var(--line); border-radius:18px; transform:rotate(3deg); }
-.swipe-card { position:relative; z-index:1; min-height:300px; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:25px; box-shadow:var(--shadow); touch-action:none; user-select:none; cursor:grab; }
+.swipe-card { position:relative; z-index:1; min-height:300px; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:25px; box-shadow:var(--shadow); touch-action:pan-y pinch-zoom; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none; cursor:grab; }
 .swipe-card:active { cursor:grabbing; }
 .swipe-card { transition:transform 300ms cubic-bezier(.2,.8,.2,1),opacity 260ms ease,box-shadow 200ms ease; will-change:transform; }
 .swipe-card.dragging { transition:none; box-shadow:0 16px 35px rgba(24,45,32,.18); }
@@ -139,6 +139,8 @@ button:hover { filter:brightness(.97); }
 .suggested { display:inline-block; background:var(--accent-soft); padding:6px 10px; border-radius:20px; margin-top:20px; }
 .swipe-hint,.footnote,.field-hint,.empty { color:var(--muted); font-size:13px; }
 .swipe-hint { text-align:center; margin-top:10px; }
+.touch-hint { display:none; }
+@media (any-pointer:coarse) { .touch-hint { display:inline; } }
 .footnote { margin-top:18px; }
 .category-picker,.settings-panel { padding:23px; }
 .pick-row { display:flex; align-items:center; gap:10px; width:100%; text-align:left; border-top:1px solid var(--line); padding:12px 0; }
@@ -545,8 +547,8 @@ dialog::backdrop { background:rgba(20,35,29,.48); }
   .filter-chips { flex-wrap:nowrap; overflow-x:auto; margin:0 -22px; padding:2px 22px 6px; scrollbar-width:none; }
   .filter-chip { flex:none; min-height:44px; }
 }
-/* Long histories: days that are off screen are not laid out. */
-.day-group { content-visibility:auto; contain-intrinsic-size:auto 240px; }
+/* Long histories: days that are off screen are not laid out. Their height is a 39px heading and 62px a row. */
+.day-group { content-visibility:auto; contain-intrinsic-size:auto calc(39px + var(--rows)*62px); }
 /* Text links are easy to tap without moving what is around them. */
 .demo-notice button,.link-button,.text-button { min-height:28px; margin-block:-5px; padding-block:5px; }
 .goal-panel .link-button { margin:5px 0 -5px; }
@@ -568,7 +570,10 @@ label .region-label { font-size:12px; }
 }
 /* Windows high contrast: keep the icons, bars and current page visible, and drop artwork behind text. */
 @media (forced-colors:active) {
-  .glyph-icon { forced-color-adjust:none; background:CanvasText; }
+  :root .glyph-icon { forced-color-adjust:none; background:CanvasText; }
+  :root .monthly-chart text { fill:CanvasText; }
+  :root svg.monthly-chart .chart-line { stroke:Highlight; }
+  .step-track .active i { forced-color-adjust:none; background:Highlight; }
   :is(.meter-track,.progress-track,.category-track) { border:1px solid CanvasText; }
   :is(.meter-track,.progress-track,.category-track,.bar-space) i { forced-color-adjust:none; background:Highlight; }
   .nav-item.current,.filter-chip[aria-pressed="true"] { outline:2px solid Highlight; outline-offset:-2px; }

@@ -583,7 +583,7 @@ function inbox() {
         <span class="category-icon ${suggested.id}">${icon(suggested.icon,24)}</span>
         <div class="swipe-amount">${money(item.amount)}</div><h2>${escapeText(item.merchant)}</h2>
         <p>Simulated UPI · ${dateLabel(item.date)}</p><div class="suggested">Suggested · ${suggested.name}</div>
-      </div></div><p class="swipe-hint">Drag the card left, right or up. Use a button for Other.</p></div>
+      </div></div><p class="swipe-hint">Drag the card left, right or up.<span class="touch-hint"> Hold it first to go up.</span> Use a button for Other.</p></div>
       <div class="category-picker"><h2>Choose a category</h2><p>Each choice saves this expense.</p>${categories.map(cat => `<button class="pick-row ${cat.id === suggested.id ? 'suggested-pick' : ''}" data-action="classify" data-id="${cat.id}"><span class="category-icon ${cat.id}">${icon(cat.icon)}</span><strong>${cat.name}</strong>${cat.id === suggested.id ? '<em>Suggested</em>' : ''}<small>${cat.gesture}</small></button>`).join('')}</div></div>`
     : `<div class="empty-panel">${themes[state.theme].stickers ? `<img class="empty-art" src="${sticker(state.theme,'postbox')}" alt="">` : state.theme === 'kerala' ? '<img class="empty-art" src="assets/kerala/art/nilavilakku.svg" alt="">' : icon('inbox',34)}<h2>Your inbox is clear</h2><p>Simulate a payment to try the swipe sorter.</p><button class="primary" data-action="simulate">${icon('plus',17)} Simulate UPI payment</button></div>`}
     <p class="footnote">Android · Enable notification capture in Settings. Simulated payments are available for testing.</p>`;
@@ -725,7 +725,7 @@ function historyResults() {
   const days = new Map();
   for (const item of entries) days.has(item.date) ? days.get(item.date).push(item) : days.set(item.date,[item]);
   const sum = items => items.reduce((total,item) => total + item.amount,0);
-  return `<p class="result-summary">${entries.length} ${entries.length === 1 ? 'expense' : 'expenses'} · ${money(sum(entries))}</p>${[...days].map(([day,items]) => `<section class="day-group"><h3><span>${names[day] ? names[day] + ' · ' : ''}${dateLabel(day)}</span><span>${money(sum(items))}</span></h3>${items.map(expenseRow).join('')}</section>`).join('')}`;
+  return `<p class="result-summary">${entries.length} ${entries.length === 1 ? 'expense' : 'expenses'} · ${money(sum(entries))}</p>${[...days].map(([day,items]) => `<section class="day-group" style="--rows:${items.length}"><h3><span>${names[day] ? names[day] + ' · ' : ''}${dateLabel(day)}</span><span>${money(sum(items))}</span></h3>${items.map(expenseRow).join('')}</section>`).join('')}`;
 }
 function historyView() {
   const chips = [{id:'all',name:'All'},...categories];
@@ -790,6 +790,7 @@ function render() {
   drawing = true; drawPage(); drawing = false;
   // A new page starts at its heading, which also announces it to screen readers.
   if (focused) focusOn(page === shownPage ? focused : '[data-page-title]');
+  if (shownPage && page !== shownPage) globalThis.scrollTo?.(0,0);
   shownPage = page;
 }
 function drawPage() {
@@ -836,48 +837,72 @@ function animateClassify(id, direction = null) {
   card.style.opacity = '0';
   setTimeout(() => { swipeBusy = false; classify(id); }, 260);
 }
+// A second finger anywhere means a pinch or two-finger scroll, so it ends the drag. bindSwipe() sets this for each new card.
+let cancelSwipe = () => {};
+document.addEventListener('pointerdown', event => { if (event.isPrimary === false) cancelSwipe(); }, true);
 function bindSwipe() {
   const card = document.getElementById('swipe-card');
   let start = null;
   let position = [0,0];
   let frame = 0;
+  // With a finger, moving up or down scrolls the page unless the card was held still first.
+  let touch = false, held = false, holdTimer;
   function paint() {
     frame = 0;
     if (!start) return;
-    const [dx,dy] = position;
-    card.style.transform = `translate3d(${dx}px,${dy}px,0) rotate(${dx/28}deg)`;
+    const [dx,dy] = position, lift = touch && !held ? 0 : dy;
+    card.style.transform = `translate3d(${dx}px,${lift}px,0) rotate(${dx/28}deg)`;
     const horizontal = Math.abs(dx) > Math.abs(dy);
-    card.dataset.hint = horizontal && Math.abs(dx) > 25 ? (dx < 0 ? 'Food' : 'Shopping') : dy < -25 ? 'Transport' : '';
-    card.style.setProperty('--drag-strength', Math.min(1,Math.max(Math.abs(dx),Math.abs(dy))/100));
+    card.dataset.hint = horizontal && Math.abs(dx) > 25 ? (dx < 0 ? 'Food' : 'Shopping') : lift < -25 ? 'Transport' : held ? 'Ready to drag' : '';
+    card.style.setProperty('--drag-strength', Math.min(1,Math.max(Math.abs(dx),Math.abs(lift))/100));
   }
   card.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || (start && event.pointerId !== start.pointer)) return;
+    touch = event.pointerType !== 'mouse';
     if (event.button !== 0 || swipeBusy) return;
-    start = {x:event.clientX,y:event.clientY, time:performance.now()};
-    card.classList.add('dragging');
+    start = {x:event.clientX,y:event.clientY, time:performance.now(), pointer:event.pointerId};
+    position = [0,0]; held = false;
+    if (touch) holdTimer = setTimeout(() => { held = true; start.time = performance.now(); card.classList.add('dragging'); paint(); }, 250);
+    else card.classList.add('dragging');
     card.setPointerCapture(event.pointerId);
   });
   card.addEventListener('pointermove', event => {
-    if (!start) return;
+    if (!start || event.pointerId !== start.pointer) return;
     position = [event.clientX-start.x,event.clientY-start.y];
+    if (touch && !held) {
+      const moved = Math.hypot(...position);
+      // A finger at rest wobbles a little; more than that is a slow scroll, not a hold.
+      if (moved > 4) clearTimeout(holdTimer);
+      if (moved < 10) return;
+      card.classList.add('dragging');
+    }
     if (!frame) frame = requestAnimationFrame(paint);
   });
-  function release(event) {
-    if (!start) return;
-    const dx = event.clientX-start.x, dy = event.clientY-start.y;
-    const elapsed = Math.max(1,performance.now()-start.time);
+  function stop() {
+    clearTimeout(holdTimer);
     start = null;
     cancelAnimationFrame(frame); frame = 0;
     card.classList.remove('dragging');
+  }
+  function reset() { card.style.transform = ''; card.dataset.hint = ''; }
+  cancelSwipe = () => { if (start) { stop(); reset(); } };
+  function release(event) {
+    if (!start || event.pointerId !== start.pointer) return;
+    const dx = event.clientX-start.x, dy = event.clientY-start.y;
+    const elapsed = Math.max(1,performance.now()-start.time);
+    stop();
     const distance = Math.max(Math.abs(dx),Math.abs(dy));
     const commit = distance > Math.min(100,card.clientWidth*.25) || (distance > 40 && distance/elapsed > .65);
     if (event.type !== 'pointercancel' && commit) {
-      if (dy < 0 && Math.abs(dy) > Math.abs(dx)) { animateClassify('transport',[0,-1]); return; }
+      if ((!touch || held) && dy < 0 && Math.abs(dy) > Math.abs(dx)) { animateClassify('transport',[0,-1]); return; }
       if (Math.abs(dx) > Math.abs(dy)) { animateClassify(dx < 0 ? 'food' : 'shopping',[Math.sign(dx),0]); return; }
     }
-    card.style.transform = ''; card.dataset.hint = '';
+    reset();
   }
   card.addEventListener('pointerup', release);
   card.addEventListener('pointercancel', release);
+  card.addEventListener('touchmove', event => { if (start && held && event.cancelable) event.preventDefault(); }, {passive:false});
+  card.addEventListener('contextmenu', event => { if (touch) event.preventDefault(); });
   card.addEventListener('keydown', event => {
     const chosen = {ArrowLeft:'food', ArrowRight:'shopping', ArrowUp:'transport', ArrowDown:'other'}[event.key];
     if (chosen) { event.preventDefault(); animateClassify(chosen); }
@@ -1069,7 +1094,7 @@ document.addEventListener('submit', event => {
 dialog.addEventListener?.('close', () => {
   if (pageOutdated && !dialog.open) render();
   // The page may have been redrawn while the dialog was open.
-  if (dialogOpener && document.activeElement === document.body) focusOn(dialogOpener);
+  if (dialogOpener && (document.activeElement === document.body || dialog.contains(document.activeElement))) focusOn(dialogOpener);
 });
 globalThis.addEventListener?.('popstate', event => {
   if (dialog.open) { dialog.close(); try { history.pushState({view}, ''); } catch { /* Not allowed inside some embedded pages. */ } return; }

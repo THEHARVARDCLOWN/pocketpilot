@@ -301,6 +301,88 @@ try {
   check('Settings can be reached on a phone held sideways', await run(`return [...document.querySelectorAll('[data-id=settings]')].some(button => { const box = button.getBoundingClientRect(); return box.width && box.bottom <= innerHeight; })`));
   await size(1280, 800, 1);
 
+  // Sorting a payment by touch
+  const finger = (type, ...points) => browser.send('Input.dispatchTouchEvent', {type, touchPoints:points.map(([x, y], id) => ({x, y, id}))});
+  await browser.send('Emulation.setDeviceMetricsOverride', {width:390, height:700, deviceScaleFactor:1, mobile:true});
+  await browser.send('Emulation.setTouchEmulationEnabled', {enabled:true, maxTouchPoints:5});
+  const swipes = []; await fresh(); await open('/');
+  if (!await run(`view = 'inbox'; state.pending = [{id:'p', merchant:'Canteen', amount:8500, date:dateKey(new Date()), suggested:'food'}]; render(); return document.querySelector('.swipe-hint').innerText.includes('Hold it first')`)) swipes.push('the hint does not explain holding');
+  for (const [name, [dx, dy], hold, redraw, wanted] of [['up', [0, -130], 0, false, ''], ['down', [0, 130], 0, false, ''], ['left', [-130, 0], 0, false, 'food'], ['right', [130, 0], 0, false, 'shopping'],
+    ['hold then up', [0, -130], 350, false, 'transport'], ['hold and release', [0, 0], 350, false, ''], ['left with a redraw', [-130, 0], 0, true, '']]) {
+    const [x, y, from] = await run(`state = seed(); state.setup = true; state.demo = false; state.expenses = []; state.pending = ['p', 'q'].map(id => ({id, merchant:'Canteen', amount:8500, date:dateKey(new Date()), suggested:'food'}));
+      document.documentElement.style.scrollBehavior = 'auto'; view = 'inbox'; render(); scrollTo(0, 300); await new Promise(done => setTimeout(done, 80)); const box = document.querySelector('#swipe-card').getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2, scrollY];`);
+    await finger('touchStart', [x, y]); await wait(hold);
+    for (let i = 1; i <= 8 && (dx || dy); i++) { if (redraw && i === 4) await run('render()'); await finger('touchMove', [x + dx*i/8, y + dy*i/8]); await wait(16); }
+    await finger('touchEnd'); await wait(120);
+    const [saved, card, moved] = await run(`const card = document.querySelector('#swipe-card'); return [state.expenses.map(item => item.category).join(), card.style.transform + (card.dataset.hint || '') + (card.classList.contains('dragging') ? 'dragging' : ''), scrollY - ${from}];`);
+    if (saved !== wanted) swipes.push(`${name} saves "${saved}"`); if (card) swipes.push(`${name} leaves the card ${card}`);
+    if (['up', 'down'].includes(name) ? moved * dy >= 0 : moved) swipes.push(`${name} scrolls by ${moved}`);
+  }
+  check('touch scrolls past the swipe card and sorts it', swipes);
+  // Two fingers zoom or scroll. They never sort the payment, and the next swipe still does.
+  const pinches = [];
+  for (const [name, first, second, hold] of [['pinch', [-120, 0], [20, 0, 120, 0], 0], ['held pinch', [0, -120], [20, 20, 0, 120], 350], ['second finger off the card', [-130, 0], [0, 190, 0, 0], 0]]) {
+    const place = () => run(`scrollTo(0, 300); await new Promise(done => setTimeout(done, 80)); const box = document.querySelector('#swipe-card').getBoundingClientRect(); return [box.x + box.width / 2, box.y + box.height / 2];`);
+    await run(`state.expenses = []; state.pending = [{id:'p', merchant:'Canteen', amount:8500, date:dateKey(new Date()), suggested:'food'}]; view = 'inbox'; render();`);
+    let [x, y] = await place(); const [left, top, dx, dy] = second;
+    await finger('touchStart', [x, y]); await finger('touchStart', [x, y], [x + left, y + top]); await wait(hold);
+    for (let i = 1; i <= 8; i++) { await finger('touchMove', [x + first[0]*i/8, y + first[1]*i/8], [x + left + dx*i/8, y + top + dy*i/8]); await wait(16); }
+    await finger('touchEnd'); await wait(120); await browser.send('Emulation.setPageScaleFactor', {pageScaleFactor:1});
+    const after = await run(`const card = document.querySelector('#swipe-card'); return state.expenses.map(item => item.category).join() + (card ? card.style.transform + (card.dataset.hint || '') : '');`);
+    if (after) { pinches.push(`${name} leaves "${after}"`); continue; }
+    [x, y] = await place(); await finger('touchStart', [x, y]); for (let i = 1; i <= 8; i++) { await finger('touchMove', [x - 16*i, y]); await wait(16); } await finger('touchEnd'); await wait(120);
+    if (await run(`return state.expenses.map(item => item.category).join()`) !== 'food') pinches.push(`a swipe after ${name} does not save`);
+  }
+  check('two fingers on the swipe card save nothing', pinches);
+  await browser.send('Emulation.setTouchEmulationEnabled', {enabled:false}); await size(1280, 600, 1);
+
+  await run('localStorage.clear()'); await open('/');
+  check('a new page opens at the top', await run(`const bad = [], q = s => document.querySelector(s); document.documentElement.style.scrollBehavior = 'auto';
+    const top = async (name, act) => { document.body.style.minHeight = '3000px'; scrollTo(0, 700); const from = scrollY; act(); await new Promise(done => setTimeout(done, 60)); if (from !== 700 || scrollY) bad.push(name + ' opens at ' + scrollY); };
+    q('[name=name]').value = 'Meera'; await top('setup step 2', () => q('#setup-form').requestSubmit());
+    for (const [name, value] of Object.entries({aim:'Bicycle', target:900, income:1000, reserve:200})) q('[name=' + name + ']').value = value;
+    await top('setup step 3', () => q('#setup-form').requestSubmit()); await top('Home after setup', () => q('#setup-form').requestSubmit());
+    view = 'settings'; render(); await top('Inbox after simulating', () => { q('.settings-panel [data-action=simulate]').click(); q('#simulate-form').requestSubmit(); });
+    view = 'settings'; render(); await top('setup from Settings', () => q('.settings-panel [data-action=setup]').click());
+    q('[data-action=explore]').click(); scrollTo(0, 700); render(); if (scrollY !== 700) bad.push('redrawing the same page moves it to ' + scrollY); return bad;`));
+
+  // Long histories
+  const long = [];
+  for (const width of [390, 1280]) for (const perDay of [1, 5]) {
+    await size(width, 800, 1); await fresh(); await open('/');
+    long.push(...await run(`const bad = [], q = s => document.querySelector(s), pause = () => new Promise(done => setTimeout(done, 120)), where = '${width}px, ${perDay} a day: ';
+      document.documentElement.style.scrollBehavior = 'auto'; view = 'history'; state.expenses = Array.from({length:300}, (_, i) => { const d = new Date(); d.setDate(d.getDate() - Math.floor(i / ${perDay})); return {id:'x' + (300 - i), merchant:'Shop', amount:1000, category:'food', date:dateKey(d)}; }).reverse(); persist(); render();
+      const height = () => document.documentElement.scrollHeight, first = height(); scrollTo(0, first); await pause(); if (Math.abs(height() - first) > 40) bad.push(where + 'the page height changes by ' + (height() - first));
+      q('[data-id=x20]').scrollIntoView({block:'center'}); await pause(); const row = () => q('[data-id=x21]').getBoundingClientRect().top, start = row();
+      for (const [name, act] of Object.entries({editing:() => { q('[data-id=x20]').click(); q('#expense-form').requestSubmit(); }, deleting:() => { q('[data-id=x20]').click(); q('[data-action=delete-expense]').click(); }, undoing:() => q('#toast button').click()})) { act(); await pause(); if (Math.abs(row() - start) > 30) bad.push(where + name + ' moves the row above by ' + Math.round(row() - start)); }
+      return bad;`));
+  }
+  check('long histories stay in place', long);
+
+  // Closing the theme dialog after a choice
+  const themeFocus = []; await fresh(); await open('/');
+  for (const page of pages) for (const way of ['Escape', 'Done']) {
+    await run(`view = '${page}'; render(); const button = document.querySelector('[data-action=pick-theme]'); button.focus(); button.click(); dialog.querySelector('[data-id=${way === 'Done' ? 'punjab' : 'bengal'}]').click();`);
+    if (way === 'Done') await run(`dialog.querySelector('.form-actions [data-action=close-dialog]').click()`); else await press('Escape');
+    for (let i = 0; i < 60 && await focus() !== 'pick-theme:BUTTON'; i++) await wait(25);
+    if (await focus() !== 'pick-theme:BUTTON') themeFocus.push(`${page}, ${way}: focus goes to ` + await focus());
+  }
+  check('focus returns to the theme button', themeFocus);
+
+  const contrast = [];
+  for (const scheme of ['dark', 'light']) {
+    await browser.send('Emulation.setEmulatedMedia', {features:[{name:'forced-colors', value:'active'}, {name:'prefers-color-scheme', value:scheme}, {name:'prefers-reduced-motion', value:'reduce'}]});
+    contrast.push(...await run(`const bad = [], colour = name => { const box = document.createElement('i'); box.style.cssText = 'forced-color-adjust:none;color:' + name; document.body.append(box); const value = getComputedStyle(box).color; box.remove(); return value; }, text = colour('CanvasText'), mark = colour('Highlight');
+      const all = (where, selector, property, wanted) => { const items = [...document.querySelectorAll(selector)]; if (!items.length || items.some(el => getComputedStyle(el)[property] !== wanted)) bad.push('${scheme} ' + where + ': ' + selector + ' is hard to see'); };
+      for (const theme of Object.keys(themes)) {
+        state = seed(); state.setup = true; state.theme = draft.theme = theme;
+        for (view of ['home', 'inbox', 'recap']) { render(); if (themes[theme].icons) all(theme + '/' + view, '.glyph-icon', 'backgroundColor', text); }
+        all(theme, '.monthly-chart text', 'fill', text); all(theme, '.monthly-chart .chart-line', 'stroke', mark); view = 'welcome'; render(); all(theme, '.step-track .active i', 'backgroundColor', mark);
+      } return bad;`));
+  }
+  check('high contrast keeps icons, charts and setup steps visible', contrast);
+  await motion('reduce'); await size(1280, 800, 1);
+
   // Speed
   const speed = await run(`const out = {}, day = new Date(); state = seed(); state.setup = true;
     state.expenses = Array.from({length:1000}, (_, i) => { const d = new Date(day); d.setDate(d.getDate() - i % 300); return {id:'x' + i, merchant:'Shop ' + i % 40, amount:1000 + i, category:categories[i % 4].id, date:dateKey(d)}; });

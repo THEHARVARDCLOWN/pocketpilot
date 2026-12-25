@@ -77,13 +77,24 @@ Four agents reviewed the app, two fixed issues and one tested them.
 | Medium | The year could not be typed into the recap month | The field stays in place, and mistakes are explained on leaving it or on Enter |
 | Medium | With two tabs open, an edit could be lost, or old rows stayed on screen | The edit is kept, and the page updates when the dialog closes |
 
+### Round 8
+
+| Impact | Issue | Fix |
+|---|---|---|
+| High | Scrolling with a finger on the swipe card saved the payment as Transport, and so could two fingers | The page scrolls and pinch zoom works. Swiping up by touch needs a short hold first |
+| High | After setup and after simulating a payment, the next page opened part-way down | Every new page opens at the top |
+| High | Deleting, undoing or editing in a long History list threw the page far away, and the scrollbar changed size | Days off screen reserve their real height |
+| High | Focus was lost after changing the theme from the top bar | It returns to the theme button |
+| High | High contrast mode still hid icons in most themes, chart labels and setup progress | They are visible in all seven themes |
+
+A drag slower than about 20 pixels a second still counts as a hold.
+
 ## Open
 
-Found in round 7 and not fixed yet.
+Found in rounds 7 and 8 and not fixed yet.
 
 | Impact | Issue |
 |---|---|
-| High | Deleting or undoing an expense near the end of a long History list throws the page far up |
 | Medium | An expense added while a History filter is on seems to vanish |
 | Medium | An AI recap can describe figures that have since changed |
 | Medium | Screen readers may miss saved messages, search results and the affordability answer |
@@ -93,6 +104,16 @@ Found in round 7 and not fixed yet.
 | Medium | Ordinary goal names break in the middle of a word on tablets |
 | Medium | The recap comparison reads as if it is about the biggest day |
 | Medium | Android's Back button clears the goal step of setup |
+| Medium | Android captures cancelled, failed, future and reversed payments as spending |
+| Medium | Android captures money sent by someone else, and monthly spending summaries, as payments |
+| Medium | Android drops a real payment when the message ends with a safety or "next payment" note |
+| Medium | Android reads the bill total instead of the amount paid when the total comes first |
+| Medium | Android's Discard deletes a payment with no Undo, and Android's own buttons lose focus |
+| Medium | Changing the theme throws away AI text and cancels a coaching request |
+| Medium | While one month's AI recap is generating, the button does nothing on other months, and errors show on the wrong month |
+| Medium | Setup never explains the weekly savings reserve |
+| Medium | The drawn characters move forever, using 5 to 18% of a processor core while on screen |
+| Medium | A finished AI reply is not announced to screen readers |
 | Low | Amounts such as ₹85.5 lack a second decimal, and minus signs are placed differently |
 | Low | A simulated payment that was edited is kept as a real expense after setup |
 | Low | The failed-save warning repeats after a save that worked, and Undo can do nothing after another tab saves |
@@ -101,6 +122,12 @@ Found in round 7 and not fixed yet.
 | Low | Two texts are cut off on 360 px phones, and `app.js` has one unused function |
 | Low | After changing theme with the keyboard on a small phone, the message can cover the focused button |
 | Low | The focus ring is partly cut off on History rows and filter chips |
+| Low | Undo is hard to reach by keyboard in 10 seconds, and an incoming Android payment replaces it |
+| Low | Coach can suggest ₹0 a day or a saving larger than what is left, and says "1 recorded expenses" |
+| Low | The highlighted Settings item is too narrow in Kerala and Neutral |
+| Low | The AI form accepts a key made only of spaces |
+| Low | Android keeps checking for payments while hidden, so its message is missed |
+| Low | On a zoomed-in page, a sideways drag on the swipe card sorts the payment instead of moving the page |
 
 ## Skipped
 
