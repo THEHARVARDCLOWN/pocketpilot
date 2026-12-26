@@ -140,11 +140,7 @@
 :root[data-look="folk"] .bar-space i { background:var(--bar); border:0; border-radius:9px 9px 0 0; }
 :root[data-look="folk"] .bar-space i.today { background-color:var(--accent); }
 :root[data-look="folk"] .chart-column small { color:var(--muted); font-weight:600; }
-:root[data-look="folk"] .chart-area { fill:var(--bar); fill-opacity:.2; }
-:root[data-look="folk"] .chart-weave-area { opacity:.6; }
-:root[data-look="folk"] .chart-line { stroke:var(--accent); }
-:root[data-look="folk"] .chart-underlay { stroke:var(--bar); opacity:.4; }
-:root[data-look="folk"] .chart-dot { fill:var(--accent-deep); stroke:var(--surface); }
+:root[data-look="folk"] .month-bar:not(.today) { stroke:var(--food-ink); }
 :root[data-look="folk"] .chart-grid line { stroke:var(--line); }
 :root[data-look="folk"] .category-track .food { background-color:var(--food-ink); }
 :root[data-look="folk"] .category-track .transport { background-color:var(--transport-ink); }
@@ -175,8 +171,6 @@
 }
 :root[data-look="folk"] .dialog-header h2::after { background-image:var(--art-motif); width:34px; height:34px; }
 
-:root[data-look="folk"] dialog::backdrop { background:color-mix(in srgb,var(--side) 62%,transparent); }
-
 /* Inbox */
 :root[data-look="folk"] .swipe-area { background:var(--surface-alt); border-radius:24px; }
 :root[data-look="folk"] .swipe-card.payment-card { background-color:var(--accent-soft); border-color:var(--control); border-radius:20px; color:var(--ink); }
@@ -196,12 +190,6 @@
 :root[data-look="folk"] .settings-panel .theme-choices { margin-top:14px; }
 :root[data-look="folk"] .theme-choice { border-radius:16px; }
 :root[data-look="folk"] .theme-art { border-radius:11px; }
-
-/* Arriving on a page */
-@keyframes arrive { from { opacity:0; transform:translateY(10px); } }
-:root[data-look="folk"] .arriving > * { animation:arrive .38s cubic-bezier(.2,.8,.2,1) backwards; }
-:root[data-look="folk"] .arriving > :nth-child(2) { animation-delay:.05s; }
-:root[data-look="folk"] .arriving > :nth-child(n+3) { animation-delay:.1s; }
 
 @media (max-width:1050px) {
   :root[data-look="folk"] .sidebar { background-size:170px; }
@@ -270,19 +258,41 @@
 @media (prefers-reduced-motion:reduce) {
   .jar-waiting .jar-coins, .jar-waiting .jar-sparkles { visibility:visible; }
 }
-/* A shorter Home header on phones, so the savings jar is on the first screen */
+/* Shorter page headers on phones: the artwork sits beside the words, so more of the page is on the first screen */
 @media (max-width:760px) {
-  :root .page-home.scene-heading { min-height:0; margin-bottom:14px; }
-  :root[data-look="folk"] .page-home.scene-heading { padding:36px 18px 16px; }
-  :root .page-home .scene-copy { width:50%; padding:0; }
-  :root .page-home .scene-copy h1 { font-size:30px; overflow-wrap:anywhere; }
-  :root .page-home .scene-copy p { font-size:14px; }
-  :root .page-home .scene-actions { white-space:nowrap; }
-  :root .page-home .scene-art { position:absolute; top:0; right:0; height:100%; max-height:none; margin:0; object-fit:cover; }
-  :root .page-home .scene-copy h1.long-title { font-size:18px; line-height:1.25; }
-  :root[data-theme="kerala"] .page-home.scene-heading { padding:20px 18px 18px; }
-  :root[data-theme="kerala"] .page-home .scene-art { width:52%; }
-  :root[data-look="folk"] .page-home .scene-art { width:100%; left:15%; object-position:62% 100%; }
+  :root[data-theme] .scene-heading { min-height:0; margin-bottom:14px; padding:36px 18px 16px; }
+  :root[data-theme] .scene-heading .scene-copy { width:60%; padding:0; }
+  :root[data-theme] .scene-heading .scene-copy h1 { font-size:27px; line-height:1.1; }
+  :root[data-theme] .scene-heading .scene-copy p { font-size:14px; line-height:1.4; }
+  :root[data-theme] .scene-heading .scene-actions { flex-wrap:nowrap; white-space:nowrap; }
+  :root[data-theme] .scene-heading .scene-actions > * { flex:none; }
+  :root[data-theme] .scene-heading .scene-art { position:absolute; top:0; right:0; height:100%; max-height:none; margin:0; object-fit:cover; }
+  :root[data-look="folk"] .scene-heading .scene-art { width:100%; left:22%; object-position:72% 100%; }
+  /* The Recap hill is tall, so it is cut to a curve that stays clear of the words. */
+  :root[data-look="folk"] .page-recap .scene-art { width:48%; left:52%; object-position:63% 100%; clip-path:ellipse(100% 75% at 100% 100%); }
+  /* Without a button, these need room for the hill below the words. */
+  :root[data-look="folk"] :is(.page-coach,.page-settings).scene-heading { padding-bottom:44px; }
+  :root[data-theme="kerala"] .scene-heading { padding:20px 18px 18px; }
+  :root[data-theme="kerala"] .scene-heading .scene-art { width:38%; object-position:60% center; }
+  :root[data-theme] .page-home .scene-copy { width:50%; }
+  :root[data-theme] .page-home .scene-copy h1 { font-size:30px; line-height:1.16; }
+  :root[data-theme] .page-home .scene-copy p { font-size:14px; }
+  :root[data-theme] .page-home .scene-actions { white-space:nowrap; }
+  :root[data-theme] .page-home .scene-copy h1.long-title { font-size:18px; line-height:1.25; }
+  :root[data-look="folk"] .page-home .scene-art { left:15%; object-position:62% 100%; }
+  :root[data-theme="kerala"] .page-home .scene-art { width:52%; object-position:right center; }
+}
+@media (min-width:481px) and (max-width:760px) {
+  :root[data-look="folk"] :is(.page-inbox,.page-coach,.page-history,.page-settings) .scene-art { left:40%; width:60%; object-position:center bottom; }
+}
+@media (max-width:380px) {
+  :root[data-look="folk"] .page-history .scene-art { left:27%; }
+}
+@media (max-width:350px) {
+  :root[data-theme] .scene-heading:not(.page-home) .scene-copy h1 { font-size:24px; }
+  :root[data-look="folk"] .page-home .scene-art { left:20%; }
+  :root[data-theme="kerala"] .page-home .scene-art { width:47%; }
+  :root[data-look="folk"] .page-inbox .scene-art { left:62%; width:38%; object-position:74% 100%; clip-path:ellipse(100% 90% at 100% 100%); }
 }
 /* Field edges are dark enough to find on every paper colour. */
 :root[data-theme][data-look] :is(input,select) { border-color:color-mix(in srgb, var(--control,var(--line)) 20%, var(--muted)); }

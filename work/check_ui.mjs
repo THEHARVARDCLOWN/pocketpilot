@@ -244,6 +244,26 @@ try {
     if (q('#announcer') !== box) bad.push('the announcer was redrawn'); return bad;`));
 
   await motion('no-preference'); await fresh(); await open('/');
+  // Pages slide in from the side they are on, and end exactly in place.
+  const slides = await run(`const bad = [], pause = ms => new Promise(done => setTimeout(done, ms)), first = () => document.querySelector('.main-content > *'), at = () => new DOMMatrix(getComputedStyle(first()).transform).e;
+    for (const theme of ['tamil', 'kerala', 'neutral']) { state = seed(); state.setup = true; state.theme = theme; view = 'home'; render(); await pause(700);
+      for (const [id, side] of [['recap', 1], ['inbox', -1]]) {
+        document.querySelector('[data-action=navigate][data-id=' + id + ']').click(); const moving = first().getAnimations()[0], where = theme + ' to ' + id + ': ';
+        if (!moving) { bad.push(where + 'does not move'); continue; }
+        moving.pause(); moving.currentTime = 0; if (Math.sign(at()) !== side) bad.push(where + 'starts at ' + at()); if (document.documentElement.scrollWidth > innerWidth) bad.push(where + 'scrolls sideways');
+        moving.finish(); if (at() || getComputedStyle(first()).opacity !== '1') bad.push(where + 'ends out of place'); await pause(700);
+      } }
+    expenseDialog(); await pause(500); const box = dialog.getBoundingClientRect(); if (getComputedStyle(dialog).opacity !== '1' || box.bottom > innerHeight) bad.push('the dialog is not fully shown');
+    dialog.close(); await pause(500); if (getComputedStyle(dialog).display !== 'none') bad.push('the closed dialog stays on screen');
+    toast('Hello'); await pause(500); const note = document.getElementById('toast'); if (getComputedStyle(note).opacity !== '1') bad.push('the message is not shown');
+    note.classList.remove('visible'); await pause(500); if (getComputedStyle(note).display !== 'none') bad.push('the message stays on screen'); return bad;`);
+  await motion('reduce'); slides.push(...await run(`document.querySelector('[data-action=navigate][data-id=home]').click(); return document.querySelector('.main-content').getAnimations({subtree:true}).length ? ['moves although less motion was asked for'] : [];`));
+  check('pages, dialogs and messages slide smoothly into place', slides);
+  const crowded = [];
+  for (const width of [320, 390, 761, 961, 1051, 1280]) { await size(width, 800, 1); crowded.push(...await run(`const bad = []; for (const rupees of [675, 1500, 15000, 999999]) { state = seed(); state.setup = true; view = 'home'; state.expenses = weekInfo().days.map((date, i) => ({id:'d' + i, merchant:'Shop', amount:rupees * 100, category:'food', date})); render();
+    const boxes = [...document.querySelectorAll('.bar-value')].map(el => el.getBoundingClientRect()); if (boxes.some((box, i) => i && box.left < boxes[i - 1].right - 1)) bad.push('${width}px: amounts of ' + rupees + ' overlap'); } return bad;`)); }
+  check('amounts on the weekly chart do not overlap', crowded); await size(390, 844, 1);
+  await motion('no-preference'); await fresh(); await open('/');
   check('the payment on the card is the one sorted', await run(`const pay = id => ({id, merchant:id, amount:100, date:dateKey(new Date()), suggested:'food'}); state.expenses = []; state.pending = ['a', 'b'].map(pay); view = 'inbox'; render();
     animateClassify('shopping'); state.pending.unshift(pay('new')); render(); for (let i = 0; i < 80 && swipeBusy; i++) await new Promise(done => setTimeout(done, 25));
     const got = state.expenses.map(item => item.id + ':' + item.category).join() + '|' + state.pending.map(item => item.id).join(); return got === 'a:shopping|new,b' ? [] : [got];`));
@@ -399,6 +419,46 @@ try {
     view = 'settings'; render(); await top('setup from Settings', () => q('.settings-panel [data-action=setup]').click());
     q('[data-action=explore]').click(); scrollTo(0, 700); render(); if (scrollY !== 700) bad.push('redrawing the same page moves it to ' + scrollY); return bad;`));
 
+  // Page headers on phones stay short
+  const headers = [];
+  for (const width of [320, 390]) { await size(width, 844, 1); headers.push(...await run(`const bad = [];
+    for (const theme of Object.keys(themes)) for (view of ${JSON.stringify(pages)}) {
+      state = seed(); state.setup = true; state.theme = theme; render(); await document.fonts.ready;
+      const box = document.querySelector('.page-heading'), title = box.querySelector('h1'), high = box.getBoundingClientRect().height;
+      if (high >= 260 && title.getBoundingClientRect().height < parseFloat(getComputedStyle(title).fontSize) * 1.7) bad.push('${width}px ' + theme + '/' + view + ': header is ' + Math.round(high) + 'px high');
+    } return bad;`)); }
+  check('page headers on phones are under 260px high', headers);
+
+  // Category choice in the expense form
+  const choices = []; await size(390, 844, 1); await fresh('s.expenses = []'); await open('/');
+  for (const id of ['food', 'shopping', 'transport', 'other']) {
+    const picked = await run(`document.querySelector('[data-action=add-expense]').click(); const field = name => dialog.querySelector('[name=' + name + ']'); field('merchant').value = 'Shop'; field('amount').value = 10;
+      const radio = dialog.querySelector('[name=category][value=${id}]'), box = radio.getBoundingClientRect(); document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2).click(); dialog.querySelector('#expense-form').requestSubmit(); return state.expenses.at(-1)?.category;`);
+    if (picked !== id) choices.push(`choosing ${id} saves ${picked}`);
+  }
+  await run(`expenseDialog(state.expenses[1]); dialog.querySelector('[name=category]:checked').focus();`); await press('ArrowRight');
+  const edited = await run(`const shown = dialog.querySelector('[name=category]:checked').value; dialog.querySelector('#expense-form').requestSubmit(); return shown + ',' + state.expenses[1].category;`);
+  if (edited !== 'transport,transport') choices.push('the right arrow while editing Shopping gives ' + edited);
+  check('the chosen category is saved', choices);
+
+  check('the weekly chart shows the daily allowance', await run(`const bad = [], q = s => document.querySelector(s);
+    for (const theme of Object.keys(themes)) for (const [income, wanted] of [[250000, '₹286'], [50000, ''], [10000, '']]) {
+      state = seed(); state.setup = true; state.theme = theme; Object.assign(state.profile, {income, reserve:50000}); view = 'home'; render();
+      const line = document.querySelectorAll('.chart-limit').length, note = q('.chart-note')?.textContent || '', label = q('.chart').getAttribute('aria-label');
+      if (line !== (wanted ? 1 : 0) || note !== (wanted ? 'Dashed line: ' + wanted + ' a day' : '') || label.includes('allowance') !== !!wanted || !label.includes(wanted)) bad.push(theme + ', ' + income + ': ' + line + ' lines, "' + note + '", ' + label);
+      if (document.querySelectorAll('.chart-column.is-today').length !== 1) bad.push(theme + ': today is not marked');
+    } return bad;`));
+  check('the monthly chart has a bar for each day with spending', await run(`const bad = [];
+    for (const when of ['May 2025', 'now']) for (const theme of Object.keys(themes)) {
+      state = seed(); state.setup = true; state.theme = theme; state.expenses.push(...['2025-05-01', '2025-05-14', '2025-05-14', '2025-05-31'].map((date, i) => ({id:'may' + i, merchant:'May', amount:100 + i * 9000, category:'food', date})));
+      recapMonth = when === 'now' ? dateKey(new Date()).slice(0, 7) : '2025-05'; view = 'recap'; render();
+      const days = new Set(state.expenses.map(item => item.date).filter(date => date.startsWith(recapMonth))), bars = [...document.querySelectorAll('.monthly-chart .month-bar')], today = days.has(dateKey(new Date())) ? 1 : 0;
+      if (!bars.length || bars.length !== days.size) bad.push(theme + ', ' + when + ': ' + bars.length + ' bars for ' + days.size + ' days');
+      if (bars.some(bar => bar.getBoundingClientRect().height < 1)) bad.push(theme + ', ' + when + ': a bar cannot be seen');
+      if (bars.filter(bar => bar.matches('.today')).length !== today) bad.push(theme + ', ' + when + ': today is not marked correctly');
+      const label = document.querySelector('.monthly-chart').getAttribute('aria-label'); for (const day of days) if (!label.includes(dateLabel(day))) bad.push(theme + ': the label leaves out ' + day);
+    } recapMonth = dateKey(new Date()).slice(0, 7); return bad;`));
+
   // Long histories
   const long = [];
   for (const width of [390, 1280]) for (const perDay of [1, 5]) {
@@ -430,7 +490,7 @@ try {
       for (const theme of Object.keys(themes)) {
         state = seed(); state.setup = true; state.theme = draft.theme = theme;
         for (view of ['home', 'inbox', 'recap']) { render(); if (themes[theme].icons) all(theme + '/' + view, '.glyph-icon', 'backgroundColor', text); }
-        all(theme, '.monthly-chart text', 'fill', text); all(theme, '.monthly-chart .chart-line', 'stroke', mark); view = 'welcome'; render(); all(theme, '.step-track .active i', 'backgroundColor', mark);
+        all(theme, '.monthly-chart text', 'fill', text); all(theme, '.monthly-chart .month-bar', 'fill', mark); view = 'welcome'; render(); all(theme, '.step-track .active i', 'backgroundColor', mark);
       } return bad;`));
   }
   check('high contrast keeps icons, charts and setup steps visible', contrast);

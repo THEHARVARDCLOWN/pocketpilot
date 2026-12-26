@@ -100,21 +100,47 @@ A drag slower than about 20 pixels a second still counts as a hold.
 | Medium | The drawn characters moved forever, using 5 to 18% of a processor core | They move for up to 5 seconds, then rest |
 | Low | The wrong payment could be sorted if the list changed during the card's animation | The payment on the card is the one sorted |
 
+### Round 10
+
+Visible changes. Two agents reviewed the design and the code, one made the changes and another tested them.
+
+| Impact | Issue | Fix |
+|---|---|---|
+| High | Banners took up to 390 px on phones and pushed the swipe card, lists and totals down | They are 137 to 243 px tall at 390 px wide, with the artwork beside the text |
+| Medium | Choosing a category in the expense form took two taps in a plain list | Four buttons with icons |
+| Medium | The weekly chart did not mark today or relate to the budget | Today is highlighted, and a dashed line shows the daily allowance |
+| Medium | The monthly chart joined days with a sloping line, so one expense looked like a gradual rise | One bar for each day |
+| Medium | The label on a dragged card was faint and slid off the screen | A bold label that stays in view, and the matching category is highlighted |
+| Medium | On narrow screens, payment details covered the artwork and category hints left their card | Both have room |
+| Low | Dialogs tinted the page behind them pink, blue or olive | A neutral dark background |
+
+### Round 11
+
+| Impact | Issue | Fix |
+|---|---|---|
+| Medium | Only five themes moved between pages, and dialogs and messages appeared and vanished suddenly | In every theme, pages slide in from the side they are on, dialogs glide up and away, messages slide, and the next payment card rises into place. All of it is off when a device asks for less motion |
+| Medium | Large neighbouring amounts on the weekly chart cut each other off | They are shortened, such as ₹1.5k, and the chart takes the full width on narrow tablets |
+| Low | The seventh theme sat alone on a second row in Settings on wide screens | All seven share one row |
+
 ## Open
 
-Found in rounds 7 to 9 and not fixed yet.
+Found in rounds 7 to 10 and not fixed yet.
 
 | Impact | Issue |
 |---|---|
 | Medium | An expense added while a History filter is on seems to vanish |
-| Medium | Payment details are drawn over the artwork on 360 px phones |
-| Medium | Category hints spill out of their card between 761 and 960 px |
 | Medium | Ordinary goal names break in the middle of a word on tablets |
 | Medium | The recap comparison reads as if it is about the biggest day |
 | Medium | Setup never explains the weekly savings reserve |
 | Medium | Deleting an expense sends keyboard focus to the top of the page |
 | Medium | Printing hides expenses behind the bottom bar and leaves the bars blank |
 | Medium | Monthly totals from about ₹10,000 run into the next column on phones |
+| Medium | Switching apps on Android erases an AI key or model that was typed but not applied |
+| Medium | Empty lists show one line of plain text, unlike the Inbox |
+| Medium | On desktop, Coach and Recap leave large gaps under their shorter panels |
+| Low | On phones, the History filters run off the edge of the screen |
+| Low | At about 760 px wide, a very long name on Home touches the artwork in three themes |
+| Low | Undoing a delete can move the expense to the top of its day |
 | Low | Amounts such as ₹85.5 lack a second decimal, and minus signs are placed differently |
 | Low | A simulated payment that was edited is kept as a real expense after setup |
 | Low | The failed-save warning repeats after a save that worked, and Undo can do nothing after another tab saves |

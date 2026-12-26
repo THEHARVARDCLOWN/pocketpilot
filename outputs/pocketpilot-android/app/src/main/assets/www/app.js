@@ -571,13 +571,24 @@ function currentCoaching(snapshot) {
   const figures = JSON.stringify(snapshot);
   return coaching?.figures === figures ? coaching : {figures, loading:false, result:null, error:''};
 }
+// Short amounts such as ₹1.5k and ₹2.4L, for places too narrow for the full figure.
+function shortMoney(paise) {
+  const rupees = paise/100, [size,letter] = rupees >= 99950 ? [100000,'L'] : [1000,'k'];
+  return `₹${+(rupees/size).toFixed(1)}${letter}`;
+}
 function chart() {
   const week = weekInfo();
   const values = week.days.map(day => weekExpenses().filter(item => item.date === day).reduce((sum,item) => sum+item.amount,0));
-  const max = Math.max(...values, 10000);
+  // The dashed line is an even share of the weekly allowance.
+  const share = (state.profile.income-state.profile.reserve)/7, limit = share < 100 ? 0 : share;
+  const max = Math.max(...values, limit, 10000);
   const days = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
   const {lang, days:labels = ['M','T','W','T','F','S','S']} = themes[state.theme];
-  return `<div class="chart" role="img" aria-label="Daily spending this week: ${values.map((value,index) => days[index] + ' ' + money(value)).join(', ')}">${values.map((value,index) => `<div class="chart-column"><span class="bar-space">${value ? `<b class="bar-value">${money(Math.round(value/100)*100)}</b><i class="${week.days[index] === dateKey(new Date()) ? 'today' : ''}" style="height:${value/max*86}%"></i>` : ''}</span><small ${lang ? `lang="${lang}"` : ''}>${labels[index]}</small></div>`).join('')}</div>`;
+  // Neighbouring amounts from ₹1,000 would run into each other in full.
+  const crowded = values.some((value,index) => value >= 100000 && values[index+1] >= 100000);
+  const shown = value => value >= 1000000 || (crowded && value >= 100000) ? shortMoney(value) : money(Math.round(value/100)*100);
+  const today = dateKey(new Date()), limitText = money(Math.round(limit/100)*100);
+  return `<div class="chart" role="img" aria-label="Daily spending this week: ${values.map((value,index) => days[index] + ' ' + money(value)).join(', ')}${limit ? `. Daily allowance: ${limitText}` : ''}">${values.map((value,index) => `<div class="chart-column ${week.days[index] === today ? 'is-today' : ''}"><span class="bar-space">${value ? `<b class="bar-value">${shown(value)}</b><i class="${week.days[index] === today ? 'today' : ''}" style="height:${value/max*86}%"></i>` : ''}</span><small ${lang ? `lang="${lang}"` : ''}>${labels[index]}</small></div>`).join('')}${limit ? `<span class="chart-limit" style="--limit:${limit/max*.86}"></span>` : ''}</div>${limit ? `<p class="chart-note" aria-hidden="true">Dashed line: ${limitText} a day</p>` : ''}`;
 }
 function home() {
   const {spent, available} = totals();
@@ -673,30 +684,26 @@ function monthSummary(month) {
 const narrowScreen = globalThis.matchMedia?.('(max-width:600px)');
 narrowScreen?.addEventListener?.('change', () => { if (view === 'recap' && !dialog.open) render(); });
 function monthlyChart(summary) {
-  const {daily, elapsed} = summary;
+  const {daily} = summary;
   // Phones get a narrower drawing, so the labels stay a readable size.
   const width = narrowScreen?.matches ? 340 : 720;
   const left = width === 340 ? 50 : 65, right = width - (width === 340 ? 10 : 24), top = 18, bottom = 172;
   // Round the scale up to a tidy number of rupees, such as ₹500 or ₹2,000.
   const most = Math.max(100,...daily.map(amount => amount/100)), power = 10 ** Math.floor(Math.log10(most));
   const max = [1,2,4,5,10].find(step => step*power >= most) * power * 100;
-  const x = day => left + day / (daily.length-1) * (right-left);
+  // Each day has an equal slot, with its bar in the middle.
+  const slot = (right-left)/daily.length, x = day => left + (day+.5)*slot;
   const y = value => bottom - value/max * (bottom-top);
-  const points = daily.slice(0,elapsed).map((value,index) => [x(index),y(value)]);
-  const line = points.map(([horizontal,vertical],index) => `${index ? 'L' : 'M'}${horizontal.toFixed(1)} ${vertical.toFixed(1)}`).join(' ');
-  const area = `${line} L${points.at(-1)[0]} ${bottom} L${left} ${bottom} Z`;
   const grid = [0,.5,1].map(fraction => `<g><line x1="${left}" x2="${right}" y1="${y(max*fraction)}" y2="${y(max*fraction)}"/><text x="${left-8}" y="${y(max*fraction)+4}" text-anchor="end">${money(Math.round(max*fraction))}</text></g>`).join('');
   const ticks = [...new Set([0,6,13,20,daily.length-1])].filter(day => day < daily.length)
-    .map(day => `<text x="${x(day)}" y="197" text-anchor="middle">${day+1}</text>`).join('');
-  const dots = points.filter((_,index) => daily[index] > 0).map(([horizontal,vertical]) => themes[state.theme].lang
-    ? `<path class="chart-dot" d="M${horizontal} ${vertical-5} l5 5 -5 5 -5-5Z"/>`
-    : `<circle class="chart-dot" cx="${horizontal}" cy="${vertical}" r="3.5"/>`).join('');
-  const woven = state.theme === 'kerala'
-    ? `<defs><pattern id="chart-weave" width="14" height="10" patternUnits="userSpaceOnUse"><path d="M0 2 H14 M0 8 H14 M4 5 l3 -2 3 2 -3 2Z" fill="none" stroke="#b28b50" stroke-width="1" opacity=".45"/></pattern></defs><path class="chart-weave-area" d="${area}"/><path class="chart-underlay" d="${line}"/>`
-    : themes[state.theme].look === 'folk'
-    ? `<defs><pattern id="chart-weave" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 0 l10 10 M-5 5 l10 10 M5-5 l10 10" stroke="#b28b50" stroke-width="1" opacity=".35"/></pattern></defs><path class="chart-weave-area" d="${area}"/><path class="chart-underlay" d="${line}"/>`
-    : '';
-  return `<svg class="monthly-chart" viewBox="0 0 ${width} 210" role="img" aria-label="Daily spending for ${monthSummaryLabel(recapMonth)}. Total ${money(summary.total)}."><g class="chart-grid">${grid}</g><path class="chart-area" d="${area}"/>${woven}<path class="chart-line" pathLength="1" d="${line}"/>${dots}<g class="chart-ticks">${ticks}</g></svg>`;
+    .map(day => `<text x="${x(day).toFixed(1)}" y="197" text-anchor="middle">${day+1}</text>`).join('');
+  const spending = daily.map((amount,index) => ({amount, index, date:`${recapMonth}-${String(index+1).padStart(2,'0')}`})).filter(day => day.amount > 0);
+  const wide = slot*.68, today = dateKey(new Date());
+  const bars = spending.map(({amount,index,date}) => {
+    const height = Math.max(2,bottom-y(amount)), round = Math.min(3,wide/2,height);
+    return `<path class="month-bar ${date === today ? 'today' : ''}" d="M${(x(index)-wide/2).toFixed(1)} ${bottom}v${(round-height).toFixed(1)}q0 ${-round} ${round} ${-round}h${(wide-2*round).toFixed(1)}q${round} 0 ${round} ${round}V${bottom}Z"/>`;
+  }).join('');
+  return `<svg class="monthly-chart" viewBox="0 0 ${width} 210" role="img" aria-label="Daily spending for ${monthSummaryLabel(recapMonth)}. Total ${money(summary.total)}. ${spending.map(day => `${dateLabel(day.date)} ${money(day.amount)}`).join(', ')}."><g class="chart-grid">${grid}</g>${bars}<g class="chart-ticks">${ticks}</g></svg>`;
 }
 function monthSummaryLabel(month) {
   return new Date(month + '-01T12:00:00').toLocaleDateString('en-IN',{month:'long',year:'numeric'});
@@ -805,6 +812,13 @@ function themeDialog() {
   dialog.classList.add('wide-dialog');
 }
 let shownPage = '', shownDay = '', pageOutdated = false, drawing = false;
+// Moving to a later page slides it in from the right, and an earlier one from the left.
+const pageOrder = ['welcome0','welcome1','welcome2','home','inbox','coach','recap','history','settings'];
+function slideIn(page) {
+  const area = document.querySelector?.('.main-content,.setup-inner');
+  area?.style?.setProperty('--from', pageOrder.indexOf(page) < pageOrder.indexOf(shownPage) ? -1 : 1);
+  area?.classList?.add('arriving');
+}
 function render() {
   pageOutdated = false;
   shownDay = dateKey(new Date());
@@ -814,7 +828,7 @@ function render() {
   drawing = true; drawPage(); drawing = false;
   // A new page starts at its heading, which also announces it to screen readers.
   if (focused) focusOn(page === shownPage ? focused : '[data-page-title]');
-  if (shownPage && page !== shownPage) globalThis.scrollTo?.(0,0);
+  if (shownPage && page !== shownPage) { slideIn(page); globalThis.scrollTo?.(0,0); }
   shownPage = page;
 }
 function drawPage() {
@@ -837,7 +851,7 @@ function expenseDialog(item, simulated = false) {
   showDialog(simulated ? 'Simulate UPI payment' : item ? 'Edit expense' : 'Add expense',
     `<label>Merchant<input name="merchant" required ${notBlank} maxlength="80"${item || simulated ? '' : ' autofocus'} value="${escapeText(current.merchant)}" placeholder="Merchant name"></label>
     <div class="form-row"><label><span>Amount (₹) ${regionLabel('amount')}</span><input name="amount" required type="number" min="0.01" max="${maxRupees}" step="0.01" value="${current.amount ? current.amount/100 : ''}"></label><label><span>Date ${regionLabel('date')}</span><input name="date" required type="date" min="${[current.date,minDate].sort()[0]}" max="${[current.date,dateKey(new Date())].sort()[1]}" value="${current.date}"></label></div>
-    ${simulated ? '<p class="field-hint">Creates a synthetic payment in the review inbox.</p>' : `<label>Category<select name="category">${categories.map(cat => `<option value="${cat.id}" ${current.category === cat.id ? 'selected' : ''}>${cat.name}</option>`).join('')}</select></label>`}
+    ${simulated ? '<p class="field-hint">Creates a synthetic payment in the review inbox.</p>' : `<fieldset class="category-choices"><legend>Category</legend>${categories.map(cat => `<label><input type="radio" name="category" value="${cat.id}" ${category(current.category).id === cat.id ? 'checked' : ''}><span class="category-tile"><span class="category-icon ${cat.id}">${icon(cat.icon)}</span>${cat.name}</span></label>`).join('')}</fieldset>`}
     <div class="form-actions">${item ? `<button type="button" class="secondary" data-action="delete-expense" data-id="${escapeText(item.id)}">Delete</button>` : ''}<button class="primary" type="submit">${simulated ? 'Send to inbox' : 'Save expense'}</button></div>`, simulated ? 'simulate-form' : 'expense-form');
   dialog.dataset.editId = item?.id || '';
 }
@@ -849,7 +863,7 @@ function classify(id, item = state.pending[0]) {
   const saved = {...item, category:id}; delete saved.suggested;
   state.expenses.push(saved);
   lastAction = {type:'classify', item};
-  persist(); render(); toast(`Saved to ${category(id).name}.`,true);
+  persist(); render(); document.querySelector?.('.card-stack')?.classList.add('next-card'); toast(`Saved to ${category(id).name}.`,true);
 }
 function animateClassify(id, direction = null) {
   if (swipeBusy || !state.pending.length) return;
@@ -874,13 +888,16 @@ function bindSwipe() {
   let frame = 0;
   // With a finger, moving up or down scrolls the page unless the card was held still first.
   let touch = false, held = false, holdTimer;
+  function markTarget(id) { for (const row of app.querySelectorAll('.pick-row')) row.classList.toggle('is-target', row.dataset.id === id); }
   function paint() {
     frame = 0;
     if (!start) return;
     const [dx,dy] = position, lift = touch && !held ? 0 : dy;
     card.style.transform = `translate3d(${dx}px,${lift}px,0) rotate(${dx/28}deg)`;
     const horizontal = Math.abs(dx) > Math.abs(dy);
-    card.dataset.hint = horizontal && Math.abs(dx) > 25 ? (dx < 0 ? 'Food' : 'Shopping') : lift < -25 ? 'Transport' : held ? 'Ready to drag' : '';
+    const target = horizontal && Math.abs(dx) > 25 ? (dx < 0 ? 'food' : 'shopping') : lift < -25 ? 'transport' : '';
+    card.dataset.hint = target ? category(target).name : held ? 'Ready to drag' : '';
+    markTarget(target);
     card.style.setProperty('--drag-strength', Math.min(1,Math.max(Math.abs(dx),Math.abs(lift))/100));
   }
   card.addEventListener('pointerdown', event => {
@@ -911,7 +928,7 @@ function bindSwipe() {
     cancelAnimationFrame(frame); frame = 0;
     card.classList.remove('dragging');
   }
-  function reset() { card.style.transform = ''; card.dataset.hint = ''; }
+  function reset() { card.style.transform = ''; card.dataset.hint = ''; markTarget(''); }
   cancelSwipe = () => { if (start) { stop(); reset(); } };
   function release(event) {
     if (!start || event.pointerId !== start.pointer) return;
@@ -1003,7 +1020,7 @@ document.addEventListener('click', event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action, id = button.dataset.id;
-  if (action === 'navigate') { go(id); clearRecapErrors(); render(); document.querySelector('.main-content')?.classList.add('arriving'); window.scrollTo(0,0); }
+  if (action === 'navigate') { go(id); clearRecapErrors(); render(); window.scrollTo(0,0); }
   if (action === 'pick-theme') { themeDialog(); refocus('theme',state.theme); }
   if (action === 'theme') {
     state.theme = id; persist(); render();
@@ -1011,7 +1028,7 @@ document.addEventListener('click', event => {
     refocus('theme',id);
   }
   if (action === 'draft-theme') { draft.theme = id; render(); }
-  if (action === 'filter') { filter = id; render(); announceResults(); }
+  if (action === 'filter') { filter = id; render(); document.getElementById('history-results').classList.add('refreshed'); announceResults(); }
   if (action === 'clear-filters') { filter = 'all'; search = ''; render(); announceResults(); }
   if (action === 'setup-back') { keepGoalFields(); welcomeStep = Math.max(0,welcomeStep-1); render(); }
   if (action === 'setup') { draft = newDraft(); welcomeStep = 0; go('welcome'); render(); }

@@ -145,12 +145,6 @@
 :root[data-theme="kerala"] .progress-track i {
   background-image:repeating-linear-gradient(135deg,rgba(255,247,211,.3) 0 2px,transparent 2px 6px);
 }
-:root[data-theme="kerala"] .chart-underlay {
-  fill:none; stroke:#d4a34d; stroke-width:7; stroke-linecap:round; stroke-linejoin:round; opacity:.42;
-}
-:root[data-theme="kerala"] .chart-weave-area { fill:url(#chart-weave); pointer-events:none; }
-:root[data-theme="kerala"] .chart-line { stroke:#376b57; }
-:root[data-theme="kerala"] .chart-dot { fill:#a84f38; stroke:#f5e6bd; stroke-width:1.5; }
 :root[data-theme="kerala"] .chart-grid line { stroke:#c9b895; stroke-dasharray:2 5; }
 :root[data-theme="kerala"] .primary,
 :root[data-theme="kerala"] .light-button {
@@ -204,8 +198,6 @@
 :root[data-theme="kerala"] .brand-mark img { width:40px; height:40px; }
 :root[data-theme="kerala"] .chart-column small { font-family:"Nirmala UI",serif; font-size:12px; }
 :root[data-theme="kerala"] .balance-panel { background-color:#703b28; }
-:root[data-theme="kerala"] .chart-weave-area { opacity:.7; }
-:root[data-theme="kerala"] .chart-underlay { stroke:#c99a43; }
 :root[data-theme="kerala"] .theme-art.kerala { background:#f2dfb4; }
 :root[data-theme="kerala"] .payment-card .payment-card-mark { color:#75432a; }
 
